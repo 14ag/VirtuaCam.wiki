@@ -1,1 +1,42 @@
-Welcome to the VirtuaCam wiki!
+# Virtual Webcam v2 Wiki
+
+Virtual Webcam v2 is Windows virtual camera stack built from user-mode compositor and AVStream kernel driver.
+
+Use this wiki as project-level docs:
+
+- [Getting Started](Getting-Started)
+- [Architecture](Architecture)
+- [Development Guide](Development-Guide)
+- [Troubleshooting](Troubleshooting)
+
+## Quick summary
+
+- `VirtuaCam.exe` is tray controller.
+- `VirtuaCamProcess.exe` hosts built-in producers and watcher mode.
+- `DirectPortBroker.dll` composites discovered producer streams on GPU.
+- `DriverBridge` pushes frames into `avshws.sys` with custom `IKsPropertySet`.
+- `avshws.sys` exposes virtual camera to Windows camera clients.
+
+## Repository map
+
+```text
+driver-project/      Driver source, INF, build wrapper
+software-project/    User-mode source and build wrapper
+implementation/      Plans, audits, notes, and execution logs
+build-all.ps1        Root build orchestrator
+install-all.ps1      Root installer/orchestrator
+```
+
+## Typical workflow
+
+1. Build all with `.\build-all.ps1`.
+2. Install from elevated PowerShell with `.\install-all.ps1`.
+3. Launch `VirtuaCam.exe`.
+4. Select camera source from tray menu.
+5. Open target app and choose virtual camera device.
+
+## Current limits
+
+- Driver install currently assumes test-signing mode.
+- Manual validation is primary test path; no automated test suite in repo.
+- Root repo has orchestration and integration docs, while component details still live in subproject READMEs and implementation notes.
