@@ -4,8 +4,6 @@
 
 - `build-all.ps1`: root build and staging script
 - `install-all.ps1`: root install and startup configuration script
-- `software-project/build.ps1`: software-only build
-- `driver-project/build-driver.ps1`: driver-only build
 - `software-project/src/`: CMake project for user-mode binaries
 - `driver-project/Driver/avshws/`: Visual Studio solution, driver source, INF
 - `implementation/`: design notes, plans, audits, and execution logs
@@ -35,16 +33,16 @@ Full build:
 .\build-all.ps1
 ```
 
-Software only:
+Software-only iteration on the same script:
 
 ```powershell
-.\software-project\build.ps1
+.\build-all.ps1 -SkipDriver
 ```
 
-Driver only:
+Driver-only iteration on the same script:
 
 ```powershell
-.\driver-project\build-driver.ps1
+.\build-all.ps1 -SkipSoftware
 ```
 
 Canonical install path:
@@ -66,7 +64,7 @@ Root build script:
 7. signs catalog with local test certificate
 8. stages final artifacts into `output/`
 
-Component scripts stage into the same `output/` root by default. `install-all.ps1` is the unified installer and now verifies the complete staged bundle before touching driver state or registry state.
+There is one staged package root: `output/`. `install-all.ps1` is the unified installer and verifies the complete staged bundle there before touching driver state or registry state.
 
 The staged artifact list lives in `tools/artifact-manifest.ps1`. Update that file first when packaging changes.
 

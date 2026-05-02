@@ -39,8 +39,9 @@ Useful variants:
 .\build-all.ps1 -Clean
 .\build-all.ps1 -SkipDriver
 .\build-all.ps1 -SkipSoftware
-.\build-all.ps1 -OutputRoot C:\temp\virtuacam-output
 ```
+
+There is one staged package path: `output/`.
 
 ## Install everything
 
@@ -73,22 +74,6 @@ Source choices exposed by current code:
 - auto-discovery grid
 - discovered producer streams
 - optional PIP slots
-
-## Component-only builds
-
-Software only:
-
-```powershell
-.\software-project\build.ps1
-```
-
-Driver only:
-
-```powershell
-.\driver-project\build-driver.ps1
-```
-
-Component-only scripts also stage into `output/` by default. Before running `.\install-all.ps1`, make sure both components have populated the same output root, or pass a shared `-OutputRoot`.
 
 ## Output inventory
 

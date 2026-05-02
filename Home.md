@@ -20,11 +20,12 @@ Use this wiki as project-level docs:
 ## Repository map
 
 ```text
-driver-project/      Driver source, INF, build wrapper
-software-project/    User-mode source and build wrapper
+driver-project/      Driver source and INF
+software-project/    User-mode source
 implementation/      Plans, audits, notes, and execution logs
-build-all.ps1        Root build orchestrator
-install-all.ps1      Root installer/orchestrator
+build-all.ps1        Single build entrypoint
+install-all.ps1      Single install entrypoint
+clean-output.ps1     Reset staged package under output/
 ```
 
 ## Typical workflow
