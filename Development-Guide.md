@@ -47,6 +47,12 @@ Driver only:
 .\driver-project\build-driver.ps1
 ```
 
+Canonical install path:
+
+```powershell
+.\install-all.ps1
+```
+
 ## What build scripts do
 
 Root build script:
@@ -59,6 +65,10 @@ Root build script:
 6. generates catalog with `Inf2Cat`
 7. signs catalog with local test certificate
 8. stages final artifacts into `output/`
+
+Component scripts stage into the same `output/` root by default. `install-all.ps1` is the unified installer and now verifies the complete staged bundle before touching driver state or registry state.
+
+The staged artifact list lives in `tools/artifact-manifest.ps1`. Update that file first when packaging changes.
 
 ## Runtime logging
 
@@ -85,6 +95,12 @@ No automated tests are checked in. Use manual validation:
 4. select source from tray
 5. open camera consumer app
 6. verify preview frames, source switching, and reconnect behavior
+
+Hyper-V proof path:
+
+```powershell
+.\scripts\hyperv-proof-chrome.ps1 -GuestPasswordPlaintext <password>
+```
 
 ## Useful implementation notes
 

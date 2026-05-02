@@ -31,7 +31,7 @@ From repository root:
 .\build-all.ps1
 ```
 
-Artifacts stage into `output/` by default.
+Artifacts stage into `output/` by default. This staged package is the canonical install input.
 
 Useful variants:
 
@@ -52,7 +52,7 @@ From elevated PowerShell:
 
 Installer will:
 
-1. verify staged binaries
+1. verify full staged software and driver bundle
 2. check test-signing
 3. import test certificate unless skipped
 4. add and bind `avshws.inf`
@@ -88,6 +88,8 @@ Driver only:
 .\driver-project\build-driver.ps1
 ```
 
+Component-only scripts also stage into `output/` by default. Before running `.\install-all.ps1`, make sure both components have populated the same output root, or pass a shared `-OutputRoot`.
+
 ## Output inventory
 
 Typical root build stages these files into `output/`:
@@ -101,3 +103,14 @@ Typical root build stages these files into `output/`:
 - `avshws.inf`
 - `avshws.cat`
 - `VirtualCameraDriver-TestSign.cer`
+- `msvcp140.dll`
+- `vcruntime140.dll`
+- `vcruntime140_1.dll`
+
+## Cleanup
+
+To remove generated artifacts and rebuild from a clean staged package:
+
+```powershell
+.\clean-output.ps1
+```
