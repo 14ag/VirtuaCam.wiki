@@ -1,0 +1,564 @@
+# Testing
+
+[[_TOC_]]
+
+This page documents current test workflow for Virtual Webcam v2. Driver and capture work must be tested in Hyper-V, not on the host machine. A run passes only when `software-project\webcam.html` shows a live webcam feed from the selected source window. A live camera track by itself is not enough; black output fails the capture test.
+
+## Test roles
+
+| Role | Default name | Purpose |
+| --- | --- | --- |
+| Host | developer workstation | Builds package, drives PowerShell automation, stores artifacts under `output\`. |
+| DUT VM | `driver-test` | Installs `avshws.sys`, runs `VirtuaCam.exe`, opens real source windows, and exposes browser proof over Chrome or Edge remote debugging. |
+| HLK controller VM | `vhlk` | Runs HLK Controller and HLK Studio for driver certification smoke and full HLK batches. |
+
+Do not write real passwords into scripts, wiki pages, or committed logs. Use `-GuestPasswordPlaintext "<guest-password>"` only at run time.
+
+## Pass gates
+
+Every meaningful change should pass the smallest relevant gate first, then move outward.
+
+1. Build gate: `.\build-all.ps1` succeeds and stages complete package under `output\`.
+2. Clean VM gate: restored `driver-test` checkpoint has no `avshws` driver package, no `ROOT\AVSHWS` device, and no stale VirtuaCam temp folders.
+3. Browser proof gate: `webcam.html` reaches `phase=live`, reports non-zero `videoWidth` and `videoHeight`, and screenshot shows selected source window.
+4. Three-method capture gate: PrintWindow, Windows Graphics Capture, and BitBlt each pass against separate real windows.
+5. Service gate: `VirtuaCamWatcher` is installed, running, and it launches `VirtuaCam.exe /startup` when a camera client opens the virtual camera.
+6. Menu gate: tray menu hover keeps arrow cursor; wait cursor or app-starting cursor counts as failure.
+7. HLK gate: DUT is `Ready` in HLK pool, `Virtual Camera Driver` target is selected as a device target, and a small smoke test such as `ApiValidator` passes before longer batches.
+
+## Safety rules for driver work
+
+- Keep kernel changes out of host testing. Use `driver-test` for install, verifier, crash repro, and capture proof.
+- Restore `clean` checkpoint before each driver test unless intentionally testing upgrade behavior.
+- Treat BSOD, guest reboot, `CleanCheckpointDirty`, and stale `ROOT\AVSHWS` state as hard failures.
+- Before changing driver-side code, record the Microsoft guideline, WDK sample behavior, or PDF section that backs the change.
+- Do not count an install-only run as success. A driver change needs a camera-client proof or HLK result.
+
+## Artifacts and logs
+
+The harness writes timestamped outputs. Keep the JSON summary, host log, guest log, browser console log, and screenshot for each run.
+
+| Test | Primary output |
+| --- | --- |
+| Clean checkpoint refresh | `output\hyperv-clean\<timestamp>\hyperv-clean-checkpoint.log` |
+| Clean validation | `output\hyperv-clean-validate\<timestamp>\guest-clean-validation.json` |
+| Single browser proof | `output\playwright\<timestamp>\vm-webcam-proof.json` |
+| Three-method proof | `output\playwright\three-capture-proof\<timestamp>\three-capture-proof-summary.json` |
+| Service/menu regression | `output\hyperv-service-menu-regression\<timestamp>\service-menu-summary.json` |
+| HLK preflight | `output\hyperv-hlk-preflight\<timestamp>\guest-hlk-preflight.json` |
+| HLK target creation | `output\hyperv-hlk-target-create\<timestamp>\device-target-create-*.json` |
+| HLK smoke run | `output\hyperv-hlk-run\<timestamp>\*.json` |
+
+## 1. Preflight the host
+
+Run from repository root in elevated PowerShell.
+
+```powershell
+git status --short
+Get-Command powershell.exe -ErrorAction SilentlyContinue
+Get-Command cmake.exe -ErrorAction SilentlyContinue
+Get-Command node.exe -ErrorAction SilentlyContinue
+Get-Command npm.cmd -ErrorAction SilentlyContinue
+Get-Command pnputil.exe -ErrorAction SilentlyContinue
+
+$vswhere = Join-Path ${env:ProgramFiles(x86)} "Microsoft Visual Studio\Installer\vswhere.exe"
+Test-Path -LiteralPath $vswhere
+if (Test-Path -LiteralPath $vswhere) {
+    & $vswhere -latest -products * -requires Microsoft.Component.MSBuild -property installationPath
+}
+```
+
+Expected result:
+
+- PowerShell runs as Administrator for Hyper-V and install scripts.
+- `node` and `npm` exist for Playwright browser proof.
+- Visual Studio path resolves through `vswhere`; `msbuild.exe` does not need to be on `PATH`.
+- Uncommitted source changes are understood before starting VM tests.
+
+## 2. Build package
+
+Use root script. It builds user-mode software, builds the driver, runs `Inf2Cat`, signs the catalog, and stages install artifacts into `output\`.
+
+```powershell
+.\build-all.ps1
+```
+
+Useful variants:
+
+```powershell
+.\build-all.ps1 -Clean
+.\build-all.ps1 -SkipDriver
+.\build-all.ps1 -SkipSoftware
+```
+
+Verify staged package:
+
+```powershell
+. .\tools\artifact-manifest.ps1
+$missing = Get-VirtuaCamInstallArtifacts | Where-Object {
+    -not (Test-Path -LiteralPath (Join-Path $PWD "output\$_"))
+}
+if ($missing) { throw "Missing staged artifacts: $($missing -join ', ')" }
+```
+
+Expected result:
+
+- Script ends with `BUILD-ALL SUCCEEDED`.
+- `output\VirtuaCam.exe`, `output\VirtuaCamProcess.exe`, `output\avshws.inf`, `output\avshws.sys`, `output\avshws.cat`, and `output\VirtualCameraDriver-TestSign.cer` exist.
+
+## 3. Refresh clean DUT checkpoint
+
+Use this after driver installs, failed tests, BSODs, or HLK client churn.
+
+```powershell
+.\scripts\hyperv-clean-checkpoint.ps1 `
+  -VmName driver-test `
+  -CheckpointName clean `
+  -GuestUser Administrator `
+  -GuestPasswordPlaintext "<guest-password>" `
+  -ForceRefresh `
+  -EnableSsh
+```
+
+Expected result:
+
+- Guest cleanup removes `avshws` packages and `ROOT\AVSHWS`.
+- Guest temp roots `C:\Temp\VirtuaCamHyperV`, `C:\Temp\VirtuaCamChat`, and `C:\Temp\VirtuaCamServiceMenu` are removed.
+- Checkpoint named `clean` is recreated.
+
+## 4. Validate clean checkpoint
+
+Run validation immediately after refreshing `clean`.
+
+```powershell
+.\scripts\hyperv-clean-validate.ps1 `
+  -VmName driver-test `
+  -CheckpointName clean `
+  -GuestUser Administrator `
+  -GuestPasswordPlaintext "<guest-password>"
+```
+
+For HLK-ready clean state:
+
+```powershell
+.\scripts\hyperv-clean-validate.ps1 `
+  -VmName driver-test `
+  -CheckpointName clean `
+  -GuestUser Administrator `
+  -GuestPasswordPlaintext "<guest-password>" `
+  -RequireHlkClient
+```
+
+Expected result:
+
+- `guest-clean-validation.json` reports no driver residue.
+- SSH validation passes when `-EnableSsh` was used.
+- With `-RequireHlkClient`, HLK client packages exist and `HLKSvc` is running.
+
+## 5. Run single browser proof
+
+`hyperv-proof-chrome.ps1` restores `clean`, copies `output\`, `install-all.ps1`, `tools\artifact-manifest.ps1`, and `software-project\webcam.html` into the guest, installs the package, starts a held webcam session, then uses Playwright to attach to the browser and inspect `webcam.html`.
+
+PrintWindow / Notepad proof:
+
+```powershell
+.\scripts\hyperv-proof-chrome.ps1 `
+  -VmName driver-test `
+  -CheckpointName clean `
+  -GuestUser Administrator `
+  -GuestPasswordPlaintext "<guest-password>" `
+  -SourceWindowMode Notepad `
+  -CaptureBackend printwindow
+```
+
+Windows Graphics Capture / Settings UWP proof:
+
+```powershell
+.\scripts\hyperv-proof-chrome.ps1 `
+  -VmName driver-test `
+  -CheckpointName clean `
+  -GuestUser Administrator `
+  -GuestPasswordPlaintext "<guest-password>" `
+  -SourceWindowMode Settings `
+  -CaptureBackend wgc
+```
+
+BitBlt / Explorer proof:
+
+```powershell
+.\scripts\hyperv-proof-chrome.ps1 `
+  -VmName driver-test `
+  -CheckpointName clean `
+  -GuestUser Administrator `
+  -GuestPasswordPlaintext "<guest-password>" `
+  -SourceWindowMode Explorer `
+  -CaptureBackend bitblt
+```
+
+Expected result in `vm-webcam-proof.json`:
+
+```text
+success = true
+state.phase = live
+state.videoWidth > 0
+state.videoHeight > 0
+SourceWindowMode is Notepad, Settings, or Explorer
+```
+
+Open `vm-webcam-proof.png` after each run. The screenshot must show the captured source window in the page video area. A black rectangle fails even if JSON reports a live track.
+
+## 6. Run three-method capture proof
+
+Use wrapper script for the standard window-capture gate.
+
+```powershell
+.\scripts\hyperv-three-capture-proof.ps1 `
+  -VmName driver-test `
+  -CheckpointName clean `
+  -GuestUser Administrator `
+  -GuestPasswordPlaintext "<guest-password>"
+```
+
+The wrapper runs these cases:
+
+| Case | Source window | Forced backend | Purpose |
+| --- | --- | --- | --- |
+| `01-printwindow-notepad` | Notepad | `printwindow` | Classic Win32 capture path. |
+| `02-wgc-settings` | Windows Settings | `wgc` | UWP and GPU/compositor capture path. |
+| `03-bitblt-explorer` | Explorer | `bitblt` | Last-resort GDI copy path. |
+
+Inspect summary:
+
+```powershell
+$summary = Get-ChildItem output\playwright\three-capture-proof -Directory |
+  Sort-Object Name -Descending |
+  Select-Object -First 1 |
+  ForEach-Object { Join-Path $_.FullName "three-capture-proof-summary.json" }
+
+Get-Content -LiteralPath $summary -Raw | ConvertFrom-Json |
+  Select-Object Success, RunDir
+```
+
+Pass criteria:
+
+- `Success` is `true`.
+- Every case has `Success=true`.
+- Every case reports non-zero video dimensions.
+- Every case screenshot shows the selected source window.
+
+Known good reference run:
+
+- `output\playwright\three-capture-proof\20260504-001513\three-capture-proof-summary.json`
+
+## 7. Verify service-trigger startup
+
+The installer configures `VirtuaCamWatcher` from `install-all.ps1`. The service binary path must be `VirtuaCamProcess.exe --service`. The service should be the component that launches `VirtuaCam.exe /startup` after a camera client opens `Virtual Camera Source`.
+
+Inside `driver-test`, after installing from staged package:
+
+```powershell
+sc.exe query VirtuaCamWatcher
+sc.exe qc VirtuaCamWatcher
+Get-CimInstance Win32_Service -Filter "Name='VirtuaCamWatcher'" |
+  Select-Object Name, State, ProcessId, PathName
+```
+
+Verify old login startup keys are absent:
+
+```powershell
+$runKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run"
+Get-ItemProperty -Path $runKey -Name VirtuaCam,VirtuaCamProcess -ErrorAction SilentlyContinue
+```
+
+Trigger the service with a camera client:
+
+```powershell
+Stop-Process -Name VirtuaCam -Force -ErrorAction SilentlyContinue
+Restart-Service VirtuaCamWatcher
+Start-Sleep -Seconds 2
+$installDir = (Get-ItemProperty HKLM:\SOFTWARE\VirtuaCam).InstallDir
+& (Join-Path $installDir "dshow_probe.exe") "Virtual Camera Source" rgb24
+Get-CimInstance Win32_Process -Filter "Name='VirtuaCam.exe'" |
+  Select-Object ProcessId, ParentProcessId, CommandLine
+```
+
+Pass criteria:
+
+- `VirtuaCamWatcher` is `Running`.
+- Service `PathName` points to `VirtuaCamProcess.exe --service`.
+- `dshow_probe.exe` opens `Virtual Camera Source` and runs RGB24 graph.
+- `VirtuaCam.exe` command line contains `/startup`.
+- `VirtuaCam.exe` parent process ID matches the service process ID.
+- HKCU `Run` entries for `VirtuaCam` and `VirtuaCamProcess` are absent.
+
+Known good reference run:
+
+- `output\hyperv-service-menu-regression\20260504-004532\service-menu-summary.json`
+
+## 8. Verify tray menu cursor regression
+
+This check prevents the tray menu from showing wait or app-starting cursor while source settings are changed.
+
+Manual smoke in `driver-test`:
+
+1. Start `output\VirtuaCam.exe`.
+2. Open tray menu.
+3. Hover source menu and settings menu entries.
+4. Confirm pointer stays as normal arrow.
+5. Repeat while changing source mode.
+
+Automated pass criteria used by the current regression artifact:
+
+```text
+Menu.Ok = true
+Menu.BadSpinnerCount = 0
+Menu.ArrowCount > 0
+```
+
+Known good reference run:
+
+- `output\hyperv-service-menu-regression\20260504-004532\service-menu-summary.json`
+
+## 9. Prepare HLK client
+
+Use the HLK helper when the `clean` checkpoint does not already contain HLK client components.
+
+```powershell
+.\scripts\hyperv-hlk-client.ps1 `
+  -Action Install `
+  -VmName driver-test `
+  -CheckpointName clean `
+  -RestoreCleanFirst `
+  -RefreshCleanCheckpoint `
+  -RefreshCleanEnableSsh `
+  -GuestUser Administrator `
+  -GuestPasswordPlaintext "<dut-password>" `
+  -ControllerName vhlk `
+  -ControllerUser Administrator `
+  -ControllerPasswordPlaintext "<controller-password>"
+```
+
+If NetBIOS name resolution is unreliable, pass the controller share directly:
+
+```powershell
+.\scripts\hyperv-hlk-client.ps1 `
+  -Action Install `
+  -VmName driver-test `
+  -CheckpointName clean `
+  -RestoreCleanFirst `
+  -RefreshCleanCheckpoint `
+  -RefreshCleanEnableSsh `
+  -GuestUser Administrator `
+  -GuestPasswordPlaintext "<dut-password>" `
+  -ControllerSharePath "\\<controller-ip>\HLKInstall\Client\Setup.cmd" `
+  -ControllerUser Administrator `
+  -ControllerPasswordPlaintext "<controller-password>"
+```
+
+Expected result:
+
+- HLK client setup exits successfully.
+- `HLKSvc` is installed and running in `driver-test`.
+- `clean` checkpoint is refreshed after client install if `-RefreshCleanCheckpoint` is used.
+
+## 10. Run HLK preflight
+
+Run this before opening HLK Studio or using the HLK object model.
+
+```powershell
+.\scripts\hyperv-hlk-preflight.ps1 `
+  -VmName driver-test `
+  -CheckpointName clean `
+  -GuestUser Administrator `
+  -GuestPasswordPlaintext "<dut-password>" `
+  -ControllerName vhlk `
+  -ControllerUser Administrator `
+  -ControllerPasswordPlaintext "<controller-password>"
+```
+
+Direct share variant:
+
+```powershell
+.\scripts\hyperv-hlk-preflight.ps1 `
+  -VmName driver-test `
+  -CheckpointName clean `
+  -GuestUser Administrator `
+  -GuestPasswordPlaintext "<dut-password>" `
+  -ControllerSharePath "\\<controller-ip>\HLKInstall\Client\Setup.cmd" `
+  -ControllerUser Administrator `
+  -ControllerPasswordPlaintext "<controller-password>"
+```
+
+Expected result:
+
+- Restored `clean` checkpoint has no `avshws` residue.
+- HLK client exists.
+- `HLKSvc` is running.
+- Controller client setup share is reachable.
+
+> Source: https://learn.microsoft.com/en-us/windows-hardware/test/hlk/
+
+## 11. Install current package into HLK DUT
+
+When preparing for HLK, install the same staged `output\` package that passed browser proof.
+
+```powershell
+$guestPassword = ConvertTo-SecureString "<dut-password>" -AsPlainText -Force
+$cred = [pscredential]::new("Administrator", $guestPassword)
+$session = New-PSSession -VMName driver-test -Credential $cred
+
+Invoke-Command -Session $session -ScriptBlock {
+    Remove-Item -LiteralPath C:\Temp\VirtuaCamHLK -Recurse -Force -ErrorAction SilentlyContinue
+    New-Item -ItemType Directory -Force -Path C:\Temp\VirtuaCamHLK,C:\Temp\VirtuaCamHLK\tools | Out-Null
+}
+
+Copy-Item -ToSession $session -Path .\output -Destination C:\Temp\VirtuaCamHLK -Recurse
+Copy-Item -ToSession $session -Path .\install-all.ps1 -Destination C:\Temp\VirtuaCamHLK
+Copy-Item -ToSession $session -Path .\tools\artifact-manifest.ps1 -Destination C:\Temp\VirtuaCamHLK\tools
+
+Invoke-Command -Session $session -ScriptBlock {
+    powershell.exe -ExecutionPolicy Bypass -File C:\Temp\VirtuaCamHLK\install-all.ps1
+    pnputil /enum-devices /instanceid ROOT\AVSHWS\0000
+    sc.exe query VirtuaCamWatcher
+    sc.exe query HLKSvc
+}
+
+Remove-PSSession $session
+```
+
+Expected result:
+
+- `ROOT\AVSHWS\0000` exists.
+- Device description is `Virtual Camera Driver`.
+- Device class is `Camera`.
+- Device status is started or OK.
+- `VirtuaCamWatcher` is running.
+- `HLKSvc` is running.
+
+Known good reference run:
+
+- `output\hyperv-hlk-driver-install\20260504-014547\driver-install.json`
+
+## 12. Run vHLK smoke
+
+Use HLK Studio or the HLK object model from `vhlk`.
+
+1. Confirm `driver-test` appears in HLK machine pool.
+2. Move `driver-test` into project pool, for example `VirtuaCam`.
+3. Set machine state to `Ready`.
+4. Create or open project `VirtuaCam`.
+5. Create a product instance for the DUT.
+6. Select only the device target `Virtual Camera Driver` with key `ROOT\AVSHWS\0000`.
+7. Do not mix system target and camera device target in the same product instance for this project run.
+8. Confirm target type is `Device`.
+9. Confirm target has tests associated with it.
+10. Queue `ApiValidator` first.
+11. Wait for final status.
+
+Pass criteria:
+
+- Machine status is `Ready`.
+- Target name is `Virtual Camera Driver`.
+- Target key is `ROOT\AVSHWS\0000`.
+- `ApiValidator` queues without error.
+- Final test status is `Passed`.
+
+Known good reference runs:
+
+- Ready machine: `output\hyperv-hlk-ready\20260504-014001\machine-move-ready.json`
+- Device target: `output\hyperv-hlk-target-create\20260504-015151\device-target-create-overload1.json`
+- Passed smoke: `output\hyperv-hlk-run\20260504-015836\apivalidator-run.json`
+
+> Source: https://learn.microsoft.com/en-us/windows-hardware/test/hlk/getstarted/step-6-select-and-run-tests
+> Source: https://learn.microsoft.com/en-us/windows-hardware/test/hlk/user/hlk-studio---tests-tab
+
+## 13. Expand HLK batches
+
+After `ApiValidator` passes, schedule small batches before long reliability tests.
+
+Suggested order:
+
+1. Bring-up tests for the camera target.
+2. Development and integration tests.
+3. Camera preview and media capture tests.
+4. Reinstall and PNP tests.
+5. Sleep/reboot reliability tests.
+6. Long-running camera preview or capture tests.
+
+Record for each batch:
+
+- project name
+- product instance name
+- target key
+- selected tests
+- start and end time
+- final status
+- generated HLK result package path
+
+## Failure triage
+
+### Build failure
+
+1. Read first failing tool in console output.
+2. Check missing dependency with `Get-Command <tool> -ErrorAction SilentlyContinue`.
+3. Fix missing toolchain or code issue.
+4. Re-run `.\build-all.ps1`.
+
+### `driver.CleanCheckpointDirty`
+
+1. Run `hyperv-clean-checkpoint.ps1 -ForceRefresh -EnableSsh`.
+2. Run `hyperv-clean-validate.ps1`.
+3. Re-run proof.
+
+### Browser proof has live track but black image
+
+1. Treat as failure.
+2. Open `vm-webcam-proof.png`.
+3. Read `vm-webcam-console.log`.
+4. Check requested `SourceWindowMode` and `CaptureBackend` in `vm-session-status.json`.
+5. Re-run the specific backend proof before re-running the wrapper.
+
+### Settings UWP capture fails
+
+1. Run the Settings/WGC case directly.
+2. Confirm `SourceWindowTitle` is `Settings`.
+3. Confirm `CaptureBackend` is `wgc`.
+4. Collect screenshot and JSON artifacts.
+5. Do not switch to host testing.
+
+### Watcher service does not launch UI
+
+1. Check `sc.exe qc VirtuaCamWatcher`.
+2. Confirm service path ends in `VirtuaCamProcess.exe --service`.
+3. Confirm `HKLM\SOFTWARE\VirtuaCam` has `VirtuaCamExe` and `ProcessExe`.
+4. Stop `VirtuaCam.exe`.
+5. Run `dshow_probe.exe`.
+6. Re-check process parent ID and command line.
+
+### Menu hover shows blue spinner
+
+1. Keep tray app open.
+2. Hover the same menu path repeatedly.
+3. Capture cursor samples if using automation.
+4. Fail if wait cursor or app-starting cursor appears.
+5. Re-test after any menu source enumeration change.
+
+### HLK machine is not ready
+
+1. Confirm `HLKSvc` is running on `driver-test`.
+2. Confirm controller share is reachable from DUT.
+3. Confirm machine name and IP resolution between `driver-test` and `vhlk`.
+4. Remove stale HLK machine entry only if it points to old client registration.
+5. Restart HLK client service and wait for heartbeat.
+
+## Final release checklist
+
+- `git status --short` reviewed.
+- `.\build-all.ps1` passed.
+- Clean checkpoint refreshed or validated.
+- Three-method proof passed with screenshots.
+- Service-trigger proof passed.
+- Menu cursor regression passed.
+- vHLK `ApiValidator` passed.
+- All artifact paths copied into PR notes or test report.
+- No credentials included in artifacts or docs.

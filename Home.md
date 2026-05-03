@@ -7,6 +7,7 @@ Use this wiki as project-level docs:
 - [Getting Started](Getting-Started)
 - [Architecture](Architecture)
 - [Development Guide](Development-Guide)
+- [Testing](Testing)
 - [Troubleshooting](Troubleshooting)
 
 ## Quick summary
@@ -32,12 +33,13 @@ clean-output.ps1     Reset staged package under output/
 
 1. Build all with `.\build-all.ps1`.
 2. Install from elevated PowerShell with `.\install-all.ps1`.
-3. Launch `VirtuaCam.exe`.
-4. Select camera source from tray menu.
-5. Open target app and choose virtual camera device.
+3. Validate in `driver-test` with the Hyper-V proof scripts.
+4. Launch `VirtuaCam.exe`.
+5. Select camera source from tray menu.
+6. Open target app and choose virtual camera device.
 
 ## Current limits
 
 - Driver install currently assumes test-signing mode.
-- Manual validation is primary test path; no automated test suite in repo.
+- Hyper-V browser proof is the primary integration test path.
 - Root repo has orchestration and integration docs, while component details still live in subproject READMEs and implementation notes.

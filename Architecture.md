@@ -112,10 +112,9 @@ Current driver package facts from `avshws.inf`:
 Installer writes:
 
 - `HKLM\SOFTWARE\VirtuaCam`
-- `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\VirtuaCam`
-- `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\VirtuaCamProcess`
+- service `VirtuaCamWatcher` with `VirtuaCamProcess.exe --service`
 
 That gives repo two long-running pieces after install:
 
 - tray app
-- watcher/producer host
+- watcher service that launches `VirtuaCam.exe /startup` when a camera client opens the virtual camera

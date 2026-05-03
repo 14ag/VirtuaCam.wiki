@@ -83,9 +83,13 @@ Current log file names in source:
 
 Installer also creates `output\logs\`.
 
-## Manual validation path
+## Validation path
 
-No automated tests are checked in. Use manual validation:
+Use the testing workflow for build, VM, capture, service, menu, and HLK gates:
+
+- [Testing](Testing)
+
+Fast manual validation still helps during UI work:
 
 1. build from clean tree if changing packaging or driver flow
 2. install with elevated PowerShell
@@ -98,6 +102,12 @@ Hyper-V proof path:
 
 ```powershell
 .\scripts\hyperv-proof-chrome.ps1 -GuestPasswordPlaintext <password>
+```
+
+Three-method window capture gate:
+
+```powershell
+.\scripts\hyperv-three-capture-proof.ps1 -GuestPasswordPlaintext <password>
 ```
 
 ## Useful implementation notes

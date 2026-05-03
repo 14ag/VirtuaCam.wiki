@@ -72,15 +72,22 @@ If selection looks wrong:
 2. select by current camera name again
 3. test whether device path changed because hardware was unplugged or re-enumerated
 
-## Startup entries missing
+## Watcher service missing
 
 Installer should write:
 
 - `HKLM\SOFTWARE\VirtuaCam`
-- `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\VirtuaCam`
-- `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\VirtuaCamProcess`
+- service `VirtuaCamWatcher`
 
 If startup behavior is missing, rerun installer as Administrator.
+
+Checks:
+
+```powershell
+sc.exe query VirtuaCamWatcher
+sc.exe qc VirtuaCamWatcher
+Get-ItemProperty HKLM:\SOFTWARE\VirtuaCam
+```
 
 ## Need deeper driver context
 

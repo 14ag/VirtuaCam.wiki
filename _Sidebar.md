@@ -2,4 +2,5 @@
 - [Getting Started](Getting-Started)
 - [Architecture](Architecture)
 - [Development Guide](Development-Guide)
+- [Testing](Testing)
 - [Troubleshooting](Troubleshooting)
