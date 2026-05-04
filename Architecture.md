@@ -121,7 +121,7 @@ Installer writes:
 - `HKLM\SOFTWARE\VirtuaCam`
 - service `VirtuaCamWatcher` with binary path `VirtuaCamProcess.exe --service`
 
-Installer also removes old HKCU `Run` entries for `VirtuaCam` and `VirtuaCamProcess`.
+Installer also removes HKCU `Run` entries for `VirtuaCam` and `VirtuaCamProcess`.
 
 That gives the installed runtime one service-side watcher plus the tray app when launched:
 

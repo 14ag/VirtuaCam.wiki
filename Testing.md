@@ -291,14 +291,14 @@ $runKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run"
 Get-ItemProperty -Path $runKey -Name VirtuaCam,VirtuaCamProcess -ErrorAction SilentlyContinue
 ```
 
-Trigger the service with a camera client. If you build the in-tree DirectShow probe from `tools\dshow-probe`, this is the direct probe shape:
+Trigger the service with any camera client. If you separately build the in-tree DirectShow probe from `tools\dshow-probe\dshow_probe.cpp`, this is the direct probe shape:
 
 ```powershell
 Stop-Process -Name VirtuaCam -Force -ErrorAction SilentlyContinue
 Restart-Service VirtuaCamWatcher
 Start-Sleep -Seconds 2
 $installDir = (Get-ItemProperty HKLM:\SOFTWARE\VirtuaCam).InstallDir
-& (Join-Path $installDir "dshow_probe.exe") "Virtual Camera Source" rgb24
+& C:\Path\To\dshow_probe.exe "Virtual Camera Source" rgb24
 Get-CimInstance Win32_Process -Filter "Name='VirtuaCam.exe'" |
   Select-Object ProcessId, ParentProcessId, CommandLine
 ```

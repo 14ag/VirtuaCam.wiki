@@ -66,7 +66,7 @@ Current app behavior:
 Current design:
 
 - UI caches DirectShow camera device paths
-- producer prefers `--device-path` over legacy index selection
+- producer prefers `--device-path` over camera index fallback
 
 If selection looks wrong:
 
@@ -92,9 +92,9 @@ sc.exe qc VirtuaCamWatcher
 Get-ItemProperty HKLM:\SOFTWARE\VirtuaCam
 ```
 
-The current installer removes old HKCU startup values for `VirtuaCam` and `VirtuaCamProcess`. Do not use those Run keys as the expected startup mechanism.
+The current installer removes HKCU startup values for `VirtuaCam` and `VirtuaCamProcess`. Do not use those Run keys as the expected startup mechanism.
 
-## Legacy producer DLLs appear in `output/`
+## Disabled producer DLLs appear in `output/`
 
 Current default package should not include:
 

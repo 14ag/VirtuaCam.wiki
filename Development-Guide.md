@@ -5,7 +5,7 @@
 - `scripts\build-all.ps1`: root build and staging script
 - `scripts\install-all.ps1`: root install and startup configuration script
 - `software-project/src/`: CMake project for user-mode binaries
-- `driver-project/Driver/avshws/`: Visual Studio solution, driver source, INF
+- `driver-project/`: Visual Studio solution, driver source, and INF
 - `implementation/`: retained WDK and AVStream audit references
 
 ## Toolchain expectations

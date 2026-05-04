@@ -2,7 +2,7 @@
 
 Virtual Webcam v2 is Windows virtual camera stack built from user-mode compositor and AVStream kernel driver.
 
-Use this wiki as project-level docs:
+Use this wiki as long-form project documentation for the separate GitHub wiki repository:
 
 - [Getting Started](Getting-Started)
 - [Architecture](Architecture)
@@ -30,7 +30,6 @@ scripts/build-all.ps1
 scripts/install-all.ps1
 scripts/clean-output.ps1
 scripts/tools/artifact-manifest.ps1
-wiki/                Long-form project documentation
 ```
 
 ## Typical workflow
