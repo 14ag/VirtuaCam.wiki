@@ -1,6 +1,6 @@
 # Troubleshooting
 
-## `install-all.ps1` says `TESTSIGNING is OFF`
+## `scripts\install-all.ps1` says `TESTSIGNING is OFF`
 
 Cause:
 
@@ -23,7 +23,7 @@ Symptoms:
 
 Checks:
 
-1. confirm `.\install-all.ps1` finished successfully
+1. confirm `.\scripts\install-all.ps1` finished successfully
 2. confirm `output\avshws.inf`, `output\avshws.sys`, and `output\avshws.cat` exist
 3. confirm `ROOT\AVSHWS` device was created and status is OK
 4. confirm test certificate import was not skipped unless already trusted
@@ -46,6 +46,8 @@ Relevant source behavior:
 - window capture uses Windows Graphics Capture
 - camera passthrough uses Media Foundation source reader
 - driver input expects `1280x720` packed `BGR24`
+- the driver can show a default blue fallback until a live user-mode frame arrives
+- a proof only passes when screenshot content shows the selected source, not merely a live camera track
 
 ## Window capture does not start
 
@@ -78,6 +80,7 @@ Installer should write:
 
 - `HKLM\SOFTWARE\VirtuaCam`
 - service `VirtuaCamWatcher`
+- service binary path ending in `VirtuaCamProcess.exe --service`
 
 If startup behavior is missing, rerun installer as Administrator.
 
@@ -89,10 +92,24 @@ sc.exe qc VirtuaCamWatcher
 Get-ItemProperty HKLM:\SOFTWARE\VirtuaCam
 ```
 
+The current installer removes old HKCU startup values for `VirtuaCam` and `VirtuaCamProcess`. Do not use those Run keys as the expected startup mechanism.
+
+## Legacy producer DLLs appear in `output/`
+
+Current default package should not include:
+
+- `DirectPortMFCamera.dll`
+- `DirectPortMFGraphicsCapture.dll`
+
+Fix:
+
+1. run `.\scripts\build-all.ps1 -Clean`
+2. check `scripts\tools\artifact-manifest.ps1`
+3. confirm the output directory contains only manifest-listed artifacts plus optional PDBs
+
 ## Need deeper driver context
 
 See implementation docs:
 
 - `implementation/WDK_Driver_Development_Report.md`
 - `implementation/virtuacam_wdk_audit_workflow.md`
-- `implementation/VirtuaCam-Coupling-Workflow.md`

@@ -46,6 +46,7 @@ Built-in producer modes:
 - `--type consumer`: loads `DirectPortConsumer.dll`
 
 Watcher mode opens named event `VirtuaCamClientRequest` and can relaunch `VirtuaCam.exe /startup`.
+Service mode is selected with `--service` and runs the same watcher responsibility under `VirtuaCamWatcher`.
 
 ### `DirectPortBroker.dll`
 
@@ -81,11 +82,15 @@ Current property IDs:
 - `0`: frame upload
 - `1`: connect
 - `2`: disconnect
+- `3`: status
+- `4`: register event
 
 Current driver frame contract in `DriverBridge.cpp`:
 
 - resolution: `1280x720`
 - format: packed `BGR24`
+
+`DriverBridge` treats not-running status as recoverable, reconnects when needed, and keeps a reusable frame conversion buffer. Broker textures are BGRA8; the bridge converts them to packed BGR24 before upload.
 
 ### `avshws.sys`
 
@@ -97,6 +102,8 @@ Current driver package facts from `avshws.inf`:
 - hardware ID: `AVSHWS`
 - service name: `avshws`
 - friendly device text: `Virtual Camera Driver`
+- reader friendly name: `Virtual Camera Source`
+- service start type: demand-start kernel driver
 
 ## Composition model
 
@@ -112,9 +119,15 @@ Current driver package facts from `avshws.inf`:
 Installer writes:
 
 - `HKLM\SOFTWARE\VirtuaCam`
-- service `VirtuaCamWatcher` with `VirtuaCamProcess.exe --service`
+- service `VirtuaCamWatcher` with binary path `VirtuaCamProcess.exe --service`
 
-That gives repo two long-running pieces after install:
+Installer also removes old HKCU `Run` entries for `VirtuaCam` and `VirtuaCamProcess`.
+
+That gives the installed runtime one service-side watcher plus the tray app when launched:
 
 - tray app
 - watcher service that launches `VirtuaCam.exe /startup` when a camera client opens the virtual camera
+
+## Driver fallback behavior
+
+The driver keeps a default blue BGR24 frame. When a camera client starts capture before a user-mode producer is connected, the driver can serve the default frame and signal `VirtuaCamClientRequest`. When the user-mode side connects and sends fresh frames, the driver uses those frames. If the client disconnects or frames become stale, the driver returns to fallback behavior instead of relying on an old user buffer.

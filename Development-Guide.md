@@ -2,11 +2,11 @@
 
 ## Repository structure
 
-- `build-all.ps1`: root build and staging script
-- `install-all.ps1`: root install and startup configuration script
+- `scripts\build-all.ps1`: root build and staging script
+- `scripts\install-all.ps1`: root install and startup configuration script
 - `software-project/src/`: CMake project for user-mode binaries
 - `driver-project/Driver/avshws/`: Visual Studio solution, driver source, INF
-- `implementation/`: design notes, plans, audits, and execution logs
+- `implementation/`: retained WDK and AVStream audit references
 
 ## Toolchain expectations
 
@@ -30,25 +30,25 @@ Driver build expects:
 Full build:
 
 ```powershell
-.\build-all.ps1
+.\scripts\build-all.ps1
 ```
 
 Software-only iteration on the same script:
 
 ```powershell
-.\build-all.ps1 -SkipDriver
+.\scripts\build-all.ps1 -SkipDriver
 ```
 
 Driver-only iteration on the same script:
 
 ```powershell
-.\build-all.ps1 -SkipSoftware
+.\scripts\build-all.ps1 -SkipSoftware
 ```
 
 Canonical install path:
 
 ```powershell
-.\install-all.ps1
+.\scripts\install-all.ps1
 ```
 
 ## What build scripts do
@@ -64,9 +64,20 @@ Root build script:
 7. signs catalog with local test certificate
 8. stages final artifacts into `output/`
 
-There is one staged package root: `output/`. `install-all.ps1` is the unified installer and verifies the complete staged bundle there before touching driver state or registry state.
+There is one staged package root: `output/`. `scripts\install-all.ps1` is the unified installer and verifies the complete staged bundle there before touching driver state or registry state.
 
-The staged artifact list lives in `tools/artifact-manifest.ps1`. Update that file first when packaging changes.
+The staged artifact list lives in `scripts/tools/artifact-manifest.ps1`. Update that file first when packaging changes.
+
+Current default software build stages:
+
+- `VirtuaCam.exe`
+- `VirtuaCamProcess.exe`
+- `DirectPortBroker.dll`
+- `DirectPortClient.dll`
+- `DirectPortConsumer.dll`
+- VC runtime DLLs
+
+Default build does not stage `DirectPortMFCamera.dll` or `DirectPortMFGraphicsCapture.dll`. Camera and window capture producers are built into `VirtuaCamProcess.exe`.
 
 ## Runtime logging
 
@@ -81,7 +92,7 @@ Current log file names in source:
 - `virtuacam-runtime.log`
 - `virtuacam-process.log`
 
-Installer also creates `output\logs\`.
+Installer logs are written under `test-reports\install\`.
 
 ## Validation path
 
@@ -110,13 +121,13 @@ Three-method window capture gate:
 .\scripts\hyperv-three-capture-proof.ps1 -GuestPasswordPlaintext <password>
 ```
 
-## Useful implementation notes
+## Useful implementation references
 
 `implementation/` includes:
 
-- phase plans
-- driver audits
-- coupling workflow notes
-- execution logs
+- `WDK_Driver_Development_Report.md`
+- `virtuacam_wdk_audit_workflow.md`
 
-Use those files when changing startup behavior, producer flow, or AVStream details. They contain design rationale not captured in code comments.
+Use those files for driver research and audit context. Treat source files, scripts, manifests, and current test artifacts as final authority for project behavior.
+
+For driver-side changes, check local PDF references before editing driver code or driver docs. At minimum, use the PDF table of contents to find the relevant section, then record the section used in the work notes or PR summary.

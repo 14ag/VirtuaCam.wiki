@@ -28,7 +28,7 @@ Reboot after changing setting.
 From repository root:
 
 ```powershell
-.\build-all.ps1
+.\scripts\build-all.ps1
 ```
 
 Artifacts stage into `output/` by default. This staged package is the canonical install input.
@@ -36,9 +36,9 @@ Artifacts stage into `output/` by default. This staged package is the canonical 
 Useful variants:
 
 ```powershell
-.\build-all.ps1 -Clean
-.\build-all.ps1 -SkipDriver
-.\build-all.ps1 -SkipSoftware
+.\scripts\build-all.ps1 -Clean
+.\scripts\build-all.ps1 -SkipDriver
+.\scripts\build-all.ps1 -SkipSoftware
 ```
 
 There is one staged package path: `output/`.
@@ -48,7 +48,7 @@ There is one staged package path: `output/`.
 From elevated PowerShell:
 
 ```powershell
-.\install-all.ps1
+.\scripts\install-all.ps1
 ```
 
 Installer will:
@@ -97,5 +97,5 @@ Typical root build stages these files into `output/`:
 To remove generated artifacts and rebuild from a clean staged package:
 
 ```powershell
-.\clean-output.ps1
+.\scripts\clean-output.ps1
 ```
