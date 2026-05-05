@@ -75,6 +75,23 @@ Source choices exposed by current code:
 - discovered producer streams
 - optional PIP slots
 
+Two source modes can look similar when no producers are active:
+
+- `Source > Off`: deliberately sends the generated off/default feed and ignores discovered producer streams.
+- `Source > Auto-Discovery Grid`: scans for DirectPort producer streams and tiles them into a grid. If none are found, it falls back to the generated off/default feed.
+
+Aspect ratio is available from:
+
+```text
+Settings > Aspect Ratio > 16:9 | 9:16 | 4:3 | 3:4
+```
+
+VirtuaCam keeps the driver output at `1280x720`. The selected ratio controls the fitted content area inside that frame and uses black padding instead of stretching. PIP toggles and aspect ratio persist in:
+
+```text
+%LOCALAPPDATA%\VirtuaCam\settings.ini
+```
+
 ## Output inventory
 
 Typical root build stages these files into `output/`:

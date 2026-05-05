@@ -19,6 +19,7 @@ Use this wiki as long-form project documentation for the separate GitHub wiki re
 - `avshws.sys` exposes virtual camera to Windows camera clients.
 - Current shipping path is the AVStream kernel-driver path. The Media Foundation virtual-camera path is not the default runtime path.
 - Default packaging keeps camera and window producers built into `VirtuaCamProcess.exe`; `DirectPortConsumer.dll` remains the dynamic producer module.
+- Tray settings include source mode, PIP toggles, and aspect ratio. PIP and aspect ratio persist in `%LOCALAPPDATA%\VirtuaCam\settings.ini`.
 
 ## Repository map
 

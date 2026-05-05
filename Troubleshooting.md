@@ -48,6 +48,7 @@ Relevant source behavior:
 - driver input expects `1280x720` packed `BGR24`
 - the driver can show a default blue fallback until a live user-mode frame arrives
 - a proof only passes when screenshot content shows the selected source, not merely a live camera track
+- aspect-ratio settings fit content inside the fixed `1280x720` frame; black padding is expected for portrait or non-16:9 ratios
 
 ## Window capture does not start
 
@@ -73,6 +74,25 @@ If selection looks wrong:
 1. reopen tray menu so device list refreshes
 2. select by current camera name again
 3. test whether device path changed because hardware was unplugged or re-enumerated
+
+## Tray settings do not persist
+
+Current settings path:
+
+```text
+%LOCALAPPDATA%\VirtuaCam\settings.ini
+```
+
+Settings stored there include:
+
+- PIP top-left, top-right, and bottom-left toggles
+- selected aspect ratio
+
+If settings reset:
+
+1. confirm `settings.ini` exists after launching `VirtuaCam.exe`
+2. confirm the current Windows user can write under `%LOCALAPPDATA%\VirtuaCam`
+3. change one tray setting and check whether the file timestamp updates
 
 ## Watcher service missing
 

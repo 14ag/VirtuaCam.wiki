@@ -50,6 +50,9 @@ The harness writes timestamped outputs. Keep the JSON summary, host log, guest l
 | HLK preflight | `test-reports\hyperv-hlk-preflight\<timestamp>\guest-hlk-preflight.json` |
 | HLK target creation | `test-reports\hyperv-hlk-target-create\<timestamp>\device-target-create-*.json` |
 | HLK smoke run | `test-reports\hyperv-hlk-run\<timestamp>\*.json` |
+| Host preview menu proof | `test-reports\host-preview-menu\<timestamp>\host-preview-menu-proof.json` |
+| Host Windows Camera proof | `test-reports\host-windows-camera\<timestamp>\host-camera-proof.json` |
+| Host MediaCapture proof | `test-reports\host-media-capture-auto\<timestamp>\host-media-capture-auto-proof.json` |
 
 ## 1. Preflight the host
 
@@ -270,6 +273,19 @@ Pass criteria:
 - `windows-camera-proof.png` shows the Windows Camera app open.
 - The Camera app preview displays the held proof/source window content.
 - Artifacts land under `test-reports\windows-camera\<timestamp>\`.
+
+## 7a. Run host-side proof helpers
+
+Use host-side helpers for faster local checks when the change does not require fresh driver install validation. Driver changes still require `driver-test`.
+
+```powershell
+.\scripts\host-preview-menu-proof.ps1
+.\scripts\host-windows-camera-proof.ps1
+.\scripts\host-media-capture-auto-proof.ps1
+.\scripts\host-media-capture-auto-proof.ps1 -IncludeAutoSurfaceProbe
+```
+
+`host-media-capture-auto-proof.ps1` uses the CPU-backed frame-reader path by default. Add `-IncludeAutoSurfaceProbe` when you also need to probe the WinRT `Auto` memory preference path.
 
 ## 8. Verify service-trigger startup
 

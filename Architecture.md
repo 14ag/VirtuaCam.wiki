@@ -29,7 +29,7 @@ Responsibilities:
 Notable behavior from current source:
 
 - supports `/startup` or `-startup` silent tray launch
-- stores PIP toggles under `HKCU\Software\VirtuaCam`
+- stores PIP toggles and aspect ratio in `%LOCALAPPDATA%\VirtuaCam\settings.ini`
 - updates telemetry from broker state plus driver connection state
 
 ### `VirtuaCamProcess.exe`
@@ -92,6 +92,8 @@ Current driver frame contract in `DriverBridge.cpp`:
 
 `DriverBridge` treats not-running status as recoverable, reconnects when needed, and keeps a reusable frame conversion buffer. Broker textures are BGRA8; the bridge converts them to packed BGR24 before upload.
 
+Warm-up retry logging reports the first wait for the driver stream and then periodic waits. This keeps expected startup retries visible without flooding runtime logs.
+
 ### `avshws.sys`
 
 Driver side is AVStream camera minidriver built from Microsoft sample lineage and adapted for this project.
@@ -114,6 +116,8 @@ Current driver package facts from `avshws.inf`:
 
 `DirectPortBroker.dll` composites streams, then `VirtuaCam.exe` copies broker output into driver.
 
+Producer fitting keeps the driver frame fixed at `1280x720`. The selected tray aspect ratio (`16:9`, `9:16`, `4:3`, or `3:4`) defines the fitted content area inside that frame; unused space is black padding.
+
 ## Startup model
 
 Installer writes:
@@ -131,3 +135,5 @@ That gives the installed runtime one service-side watcher plus the tray app when
 ## Driver fallback behavior
 
 The driver keeps a default blue BGR24 frame. When a camera client starts capture before a user-mode producer is connected, the driver can serve the default frame and signal `VirtuaCamClientRequest`. When the user-mode side connects and sends fresh frames, the driver uses those frames. If the client disconnects or frames become stale, the driver returns to fallback behavior instead of relying on an old user buffer.
+
+For captured frame timestamps, the driver uses the stream clock when available. If no stream clock is available, it queries `KeQueryPerformanceCounter` and preserves monotonic presentation time across frames.

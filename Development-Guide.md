@@ -94,6 +94,8 @@ Current log file names in source:
 
 Installer logs are written under `test-reports\install\`.
 
+Expected driver warm-up retries are rate-limited in runtime logs: first wait is logged, then periodic waits. Treat repeated non-warm-up `DriverBridge::SendFrame failed` entries as real errors.
+
 ## Validation path
 
 Use the testing workflow for build, VM, capture, service, menu, and HLK gates:
@@ -119,6 +121,14 @@ Three-method window capture gate:
 
 ```powershell
 .\scripts\hyperv-three-capture-proof.ps1 -GuestPasswordPlaintext <password>
+```
+
+Fast host proof helpers:
+
+```powershell
+.\scripts\host-preview-menu-proof.ps1
+.\scripts\host-windows-camera-proof.ps1
+.\scripts\host-media-capture-auto-proof.ps1
 ```
 
 ## Useful implementation references
