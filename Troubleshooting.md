@@ -158,7 +158,4 @@ See implementation docs:
 
 - `implementation/WDK_Driver_Development_Report.md`
 - `implementation/virtuacam_wdk_audit_workflow.md`
-- `implementation/code-review-20260511.md`
-- `implementation/code-review-20260511-worklog.md`
-- `implementation/performance-audit-20260511.md`
 - `test-reports/vhlk-final-report-20260511.md`

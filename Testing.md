@@ -277,10 +277,6 @@ Pass criteria:
 - Every case reports non-zero video dimensions.
 - Every case screenshot shows the selected source window.
 
-Known good reference run:
-
-- `test-reports\playwright\three-capture-proof\20260504-001513\three-capture-proof-summary.json`
-
 ## 7. Run Windows Camera proof
 
 Use this to prove the Windows inbox Camera app can consume the virtual camera, not only browser clients.
@@ -357,10 +353,6 @@ Pass criteria:
 - `VirtuaCam.exe` parent process ID matches the service process ID.
 - HKCU `Run` entries for `VirtuaCam` and `VirtuaCamProcess` are absent.
 
-Known good reference run:
-
-- `test-reports\hyperv-service-menu-regression\20260504-004532\service-menu-summary.json`
-
 ## 9. Verify tray menu cursor regression
 
 This check prevents the tray menu from showing wait or app-starting cursor while source settings are changed.
@@ -380,10 +372,6 @@ Menu.Ok = true
 Menu.BadSpinnerCount = 0
 Menu.ArrowCount > 0
 ```
-
-Known good reference run:
-
-- `test-reports\hyperv-service-menu-regression\20260504-004532\service-menu-summary.json`
 
 ## 10. Prepare HLK client
 
@@ -501,10 +489,6 @@ Expected result:
 - `VirtuaCamWatcher` is running.
 - `HLKSvc` is running.
 
-Known good reference run:
-
-- `test-reports\hyperv-hlk-driver-install\20260504-014547\driver-install.json`
-
 ## 13. Run vHLK smoke
 
 Use HLK Studio or the HLK object model from `vhlk`.
@@ -536,12 +520,6 @@ The repository also includes a queue/monitor helper that reads controller creden
 ```
 
 The latest retained report is `test-reports\vhlk-final-report-20260511.md`. It did not record a clean playlist pass. One executed run had 10 passed tests, one 480p capture-record failure, one running test, and 101 queued tests. A later attempt queued 113 tests but none started inside the 15-minute monitor window. Current code advertises 480p and portrait modes; rerun the targeted 480p record test before treating that failure as closed.
-
-Known good reference runs:
-
-- Ready machine: `test-reports\hyperv-hlk-ready\20260504-014001\machine-move-ready.json`
-- Device target: `test-reports\hyperv-hlk-target-create\20260504-015151\device-target-create-overload1.json`
-- Passed smoke: `test-reports\hyperv-hlk-run\20260504-015836\apivalidator-run.json`
 
 > Source: https://learn.microsoft.com/en-us/windows-hardware/test/hlk/getstarted/step-6-select-and-run-tests
 > Source: https://learn.microsoft.com/en-us/windows-hardware/test/hlk/user/hlk-studio---tests-tab
