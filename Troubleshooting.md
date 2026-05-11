@@ -45,10 +45,10 @@ Relevant source behavior:
 
 - window capture uses Windows Graphics Capture
 - camera passthrough uses Media Foundation source reader
-- driver input expects `1280x720` packed `BGR24`
+- driver input prefers FrameEx BGRA32/NV12 when supported and falls back to packed BGR24
 - the driver can show a default blue fallback until a live user-mode frame arrives
 - a proof only passes when screenshot content shows the selected source, not merely a live camera track
-- aspect-ratio settings fit content inside the fixed `1280x720` frame; black padding is expected for portrait or non-16:9 ratios
+- aspect-ratio settings reorder the next driver stream-open preference across `1280x720`, `640x480`, `720x1280`, and `480x640`; black padding is expected when source shape does not match selected output
 
 ## Window capture does not start
 
@@ -87,12 +87,35 @@ Settings stored there include:
 
 - PIP top-left, top-right, and bottom-left toggles
 - selected aspect ratio
+- selected audio capture device name
 
 If settings reset:
 
 1. confirm `settings.ini` exists after launching `VirtuaCam.exe`
 2. confirm the current Windows user can write under `%LOCALAPPDATA%\VirtuaCam`
 3. change one tray setting and check whether the file timestamp updates
+
+## Camera passthrough does not select expected microphone
+
+Current behavior:
+
+- startup falls back to `Stereo Mix` when present
+- `Audio Source` lists active WASAPI capture devices
+- camera passthrough tries to select a matching USB camera microphone
+- selected audio capture device persists as `AudioCaptureDeviceName`
+
+Checks:
+
+1. open `Audio Source` and confirm the microphone appears
+2. unplug/replug the camera and reopen the tray menu
+3. check `%LOCALAPPDATA%\VirtuaCam\settings.ini`
+4. run host proof:
+
+```powershell
+.\scripts\test-host-camera-passthrough-audio-config.ps1
+```
+
+The staged package does not expose a separate virtual microphone endpoint. Audio capture selection is current plumbing, not a single combined AV device yet.
 
 ## Watcher service missing
 
@@ -114,6 +137,8 @@ Get-ItemProperty HKLM:\SOFTWARE\VirtuaCam
 
 The current installer removes HKCU startup values for `VirtuaCam` and `VirtuaCamProcess`. Do not use those Run keys as the expected startup mechanism.
 
+Current service mode expects trusted registry values under `HKLM\SOFTWARE\VirtuaCam`, including canonical install paths and `VirtuaCamExeSha256`. If the service logs a trust-check failure, reinstall from the staged `output\` package so `scripts\install-all.ps1` rewrites those values.
+
 ## Disabled producer DLLs appear in `output/`
 
 Current default package should not include:
@@ -133,3 +158,7 @@ See implementation docs:
 
 - `implementation/WDK_Driver_Development_Report.md`
 - `implementation/virtuacam_wdk_audit_workflow.md`
+- `implementation/code-review-20260511.md`
+- `implementation/code-review-20260511-worklog.md`
+- `implementation/performance-audit-20260511.md`
+- `test-reports/vhlk-final-report-20260511.md`

@@ -59,7 +59,8 @@ Installer will:
 4. add and bind `avshws.inf`
 5. create `ROOT\AVSHWS` if needed
 6. register `DirectPortClient.dll`
-7. configure registry and startup entries
+7. configure `HKLM\SOFTWARE\VirtuaCam` with canonical install paths and SHA-256 values
+8. install/start `VirtuaCamWatcher`
 
 ## Run
 
@@ -74,6 +75,7 @@ Source choices exposed by current code:
 - auto-discovery grid
 - discovered producer streams
 - optional PIP slots
+- audio capture devices under `Audio Source`
 
 Two source modes can look similar when no producers are active:
 
@@ -86,7 +88,17 @@ Aspect ratio is available from:
 Settings > Aspect Ratio > 16:9 | 9:16 | 4:3 | 3:4
 ```
 
-VirtuaCam keeps the driver output at `1280x720`. The selected ratio controls the fitted content area inside that frame and uses black padding instead of stretching. PIP toggles and aspect ratio persist in:
+The driver defaults to `1280x720` and also advertises `640x480`, `720x1280`, and `480x640`. The selected ratio is sent to the driver as the preferred capture format for the next stream open, and camera passthrough can restrict the allowed driver aspect mask to formats supported by the physical camera. The producer preserves source shape and uses black padding instead of stretching.
+
+Audio capture device selection is available from:
+
+```text
+Audio Source > None | <active WASAPI capture device>
+```
+
+Startup falls back to `Stereo Mix` when present. Camera passthrough attempts to select a matching USB camera microphone before saving the selection. This is capture-side audio plumbing only; the staged package does not expose a separate virtual microphone endpoint.
+
+PIP toggles, aspect ratio, and selected audio capture device persist in:
 
 ```text
 %LOCALAPPDATA%\VirtuaCam\settings.ini

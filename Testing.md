@@ -18,14 +18,15 @@ Do not write real passwords into scripts, wiki pages, or committed logs. Use `-G
 
 Every meaningful change should pass the smallest relevant gate first, then move outward.
 
-1. Build gate: `.\scripts\build-all.ps1` succeeds and stages complete package under `output\`.
-2. Clean VM gate: restored `driver-test` checkpoint has no `avshws` driver package, no `ROOT\AVSHWS` device, and no stale VirtuaCam temp folders.
-3. Browser proof gate: `webcam.html` reaches `phase=live`, reports non-zero `videoWidth` and `videoHeight`, and screenshot shows selected source window.
-4. Three-method capture gate: PrintWindow, Windows Graphics Capture, and BitBlt each pass against separate real windows.
-5. Windows Camera gate: Camera app opens `Virtual Camera Driver` and screenshot shows the held proof/source window.
-6. Service gate: `VirtuaCamWatcher` is installed, running, and it launches `VirtuaCam.exe /startup` when a camera client opens the virtual camera.
-7. Menu gate: native tray menu hover keeps arrow cursor; wait cursor or app-starting cursor counts as failure.
-8. HLK gate: DUT is `Ready` in HLK pool, `Virtual Camera Driver` target is selected as a device target, and a small smoke test such as `ApiValidator` passes before longer batches.
+1. Whitebox gate: targeted source checks pass for the changed surface.
+2. Build gate: `.\scripts\build-all.ps1` succeeds and stages complete package under `output\`.
+3. Clean VM gate: restored `driver-test` checkpoint has no `avshws` driver package, no `ROOT\AVSHWS` device, and no stale VirtuaCam temp folders.
+4. Browser proof gate: `webcam.html` reaches `phase=live`, reports non-zero `videoWidth` and `videoHeight`, and screenshot shows selected source window.
+5. Three-method capture gate: PrintWindow, Windows Graphics Capture, and BitBlt each pass against separate real windows.
+6. Windows Camera gate: Camera app opens `Virtual Camera Driver` and screenshot shows the held proof/source window.
+7. Service gate: `VirtuaCamWatcher` is installed, running, and it launches `VirtuaCam.exe /startup` when a camera client opens the virtual camera.
+8. Menu gate: native tray menu hover keeps arrow cursor; wait cursor or app-starting cursor counts as failure.
+9. HLK gate: DUT is `Ready` in HLK pool, `Virtual Camera Driver` target is selected as a device target, and a small smoke test such as `ApiValidator` passes before longer batches.
 
 ## Safety rules for driver work
 
@@ -53,6 +54,31 @@ The harness writes timestamped outputs. Keep the JSON summary, host log, guest l
 | Host preview menu proof | `test-reports\host-preview-menu\<timestamp>\host-preview-menu-proof.json` |
 | Host Windows Camera proof | `test-reports\host-windows-camera\<timestamp>\host-camera-proof.json` |
 | Host MediaCapture proof | `test-reports\host-media-capture-auto\<timestamp>\host-media-capture-auto-proof.json` |
+| Host camera passthrough audio proof | `test-reports\host-camera-passthrough\<timestamp>\host-camera-passthrough.json` |
+| KS invalid-buffer fuzz | `test-reports\ks-invalid-buffer-fuzz\<timestamp>\ks-invalid-buffer-fuzz.log` |
+| vHLK one-click runner | `test-reports\vhlk-oneclick-<timestamp>\queue-result.json` |
+
+## 0. Run targeted whitebox checks
+
+Run checks that match the changed surface before VM proof:
+
+```powershell
+.\scripts\test-code-review-20260511.ps1
+.\scripts\test-frame-ex-abi.ps1
+.\scripts\test-performance-audit.ps1 -SkipBuild -SkipRuntime
+```
+
+Use the full performance audit script when you also want software build and no-debug runtime dump validation:
+
+```powershell
+.\scripts\test-performance-audit.ps1
+```
+
+Driver property/security changes also need VM fuzz in `driver-test`:
+
+```powershell
+.\scripts\test-ks-invalid-buffer-fuzz.ps1 -VmName driver-test
+```
 
 ## 1. Preflight the host
 
@@ -283,9 +309,12 @@ Use host-side helpers for faster local checks when the change does not require f
 .\scripts\host-windows-camera-proof.ps1
 .\scripts\host-media-capture-auto-proof.ps1
 .\scripts\host-media-capture-auto-proof.ps1 -IncludeAutoSurfaceProbe
+.\scripts\test-host-camera-passthrough-audio-config.ps1
 ```
 
 `host-media-capture-auto-proof.ps1` uses the CPU-backed frame-reader path by default. Add `-IncludeAutoSurfaceProbe` when you also need to probe the WinRT `Auto` memory preference path.
+
+`test-host-camera-passthrough-audio-config.ps1` checks that camera passthrough selects a matching camera microphone, starts WASAPI capture, persists `AudioCaptureDeviceName`, and still produces a nonblack virtual camera frame.
 
 ## 8. Verify service-trigger startup
 
@@ -500,6 +529,14 @@ Pass criteria:
 - `ApiValidator` queues without error.
 - Final test status is `Passed`.
 
+The repository also includes a queue/monitor helper that reads controller credentials from `.env`:
+
+```powershell
+.\scripts\run-vhlk-tests.ps1
+```
+
+The latest retained report is `test-reports\vhlk-final-report-20260511.md`. It did not record a clean playlist pass. One executed run had 10 passed tests, one 480p capture-record failure, one running test, and 101 queued tests. A later attempt queued 113 tests but none started inside the 15-minute monitor window. Current code advertises 480p and portrait modes; rerun the targeted 480p record test before treating that failure as closed.
+
 Known good reference runs:
 
 - Ready machine: `test-reports\hyperv-hlk-ready\20260504-014001\machine-move-ready.json`
@@ -591,6 +628,7 @@ Record for each batch:
 ## Final release checklist
 
 - `git status --short` reviewed.
+- Targeted whitebox scripts passed.
 - `.\scripts\build-all.ps1` passed.
 - Clean checkpoint refreshed or validated.
 - Three-method proof passed with screenshots.

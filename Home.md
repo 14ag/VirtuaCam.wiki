@@ -19,7 +19,8 @@ Use this wiki as long-form project documentation for the separate GitHub wiki re
 - `avshws.sys` exposes virtual camera to Windows camera clients.
 - Current shipping path is the AVStream kernel-driver path. The Media Foundation virtual-camera path is not the default runtime path.
 - Default packaging keeps camera and window producers built into `VirtuaCamProcess.exe`; `DirectPortConsumer.dll` remains the dynamic producer module.
-- Tray settings include source mode, PIP toggles, and aspect ratio. PIP and aspect ratio persist in `%LOCALAPPDATA%\VirtuaCam\settings.ini`.
+- Tray settings include source mode, PIP toggles, aspect ratio, and audio source selection. PIP, aspect ratio, and selected audio capture device persist in `%LOCALAPPDATA%\VirtuaCam\settings.ini`.
+- `DriverBridge` prefers the shared FrameEx ABI for BGRA32/NV12 uploads when the driver reports support, with legacy BGR24 fallback.
 
 ## Repository map
 
@@ -27,9 +28,15 @@ Use this wiki as long-form project documentation for the separate GitHub wiki re
 driver-project/      Driver source and INF
 software-project/    User-mode source
 implementation/      Retained WDK and AVStream audit references
+test-reports/        Generated validation artifacts
+shared/              Shared driver/user-mode ABI
 scripts/build-all.ps1
 scripts/install-all.ps1
 scripts/clean-output.ps1
+scripts/test-code-review-20260511.ps1
+scripts/test-frame-ex-abi.ps1
+scripts/test-performance-audit.ps1
+scripts/run-vhlk-tests.ps1
 scripts/tools/artifact-manifest.ps1
 ```
 
@@ -47,4 +54,7 @@ scripts/tools/artifact-manifest.ps1
 - Driver install currently assumes test-signing mode.
 - Hyper-V browser proof, Windows Camera proof, service proof, and HLK smoke are the main integration gates.
 - Driver and HLK testing belongs in Hyper-V VM `driver-test`; HLK controller work uses `vhlk`.
+- Latest retained vHLK report did not record a clean playlist pass. It captured one executed run with 10 passed tests, one 480p record failure, one running test, and 101 queued tests, plus a later queue attempt where no tests started during the monitor window.
+- Current code advertises 480p and portrait modes, but rerun targeted vHLK before treating the playlist as clean.
+- Current performance debt: `DriverBridge` still uses D3D11 staging readback before upload, and producer canvases remain fixed at 1920x1080.
 - Root repo docs are the current project docs. Use retained `implementation/` references for driver research, then verify against source, scripts, and latest test artifacts before documenting behavior.

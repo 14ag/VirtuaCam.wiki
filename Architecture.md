@@ -29,8 +29,11 @@ Responsibilities:
 Notable behavior from current source:
 
 - supports `/startup` or `-startup` silent tray launch
-- stores PIP toggles and aspect ratio in `%LOCALAPPDATA%\VirtuaCam\settings.ini`
+- stores PIP toggles, aspect ratio, and selected audio capture device in `%LOCALAPPDATA%\VirtuaCam\settings.ini`
+- enumerates active WASAPI capture devices for the `Audio Source` tray menu
+- attempts to select a matching USB camera microphone for camera passthrough
 - updates telemetry from broker state plus driver connection state
+- paces driver uploads and skips unchanged broker frame values
 
 ### `VirtuaCamProcess.exe`
 
@@ -53,14 +56,18 @@ Service mode is selected with `--service` and runs the same watcher responsibili
 Responsibilities:
 
 - initializes D3D11 device
-- discovers shared producer streams
+- discovers shared producer streams on a throttled cadence
 - composites them with `Multiplexer`
 - exposes broker state and output texture
 - publishes broker-owned shared texture and fence
+- validates expected producer nonce values before muxing streams
+- flushes shared D3D updates before publishing frame values
 
 Broker manifest name in current code:
 
 - `Global\DirectPort_Producer_Manifest_VirtuaCast_Broker`
+
+Producer manifests include magic, version, size, owner PID, adapter LUID, broker nonce, bounded texture/fence names, and shared fence handle value. The broker validates these fields before accepting a producer.
 
 ### `DriverBridge`
 
@@ -69,7 +76,8 @@ Responsibilities:
 - enumerates video input devices
 - finds filter that supports project custom property set
 - rescales broker output to driver format
-- converts BGRA8 to packed BGR24
+- uploads through FrameEx as BGRA32 or NV12 when the driver reports support
+- falls back to packed BGR24 upload when needed
 - calls `IKsPropertySet::Set` for frame upload
 - retries after some recoverable driver failures
 
@@ -84,15 +92,19 @@ Current property IDs:
 - `2`: disconnect
 - `3`: status
 - `4`: register event
+- `5`: preferred aspect
+- `6`: allowed aspect mask
+- `7`: FrameEx upload
 
-Current driver frame contract in `DriverBridge.cpp`:
+Current shared ABI file:
 
-- resolution: `1280x720`
-- format: packed `BGR24`
+- `shared/VirtuaCamDriverAbi.h`
 
-`DriverBridge` treats not-running status as recoverable, reconnects when needed, and keeps a reusable frame conversion buffer. Broker textures are BGRA8; the bridge converts them to packed BGR24 before upload.
+The v1 status prefix remains fixed. Status v2 adds output format, stride, upload-format mask, and last upload format. `DriverBridge` treats not-running status as recoverable, reconnects when needed, and keeps reusable upload buffers.
 
 Warm-up retry logging reports the first wait for the driver stream and then periodic waits. This keeps expected startup retries visible without flooding runtime logs.
+
+Current performance boundary: `DriverBridge` still uses D3D11 staging readback before upload. FrameEx reduces conversion pressure, but a zero-readback driver/user-mode ABI path remains future work.
 
 ### `avshws.sys`
 
@@ -106,6 +118,7 @@ Current driver package facts from `avshws.inf`:
 - friendly device text: `Virtual Camera Driver`
 - reader friendly name: `Virtual Camera Source`
 - service start type: demand-start kernel driver
+- package isolation: `PnpLockdown=1`, DIRID `13`, and `ServiceBinary=%13%\avshws.sys`
 
 ## Composition model
 
@@ -116,7 +129,9 @@ Current driver package facts from `avshws.inf`:
 
 `DirectPortBroker.dll` composites streams, then `VirtuaCam.exe` copies broker output into driver.
 
-Producer fitting keeps the driver frame fixed at `1280x720`. The selected tray aspect ratio (`16:9`, `9:16`, `4:3`, or `3:4`) defines the fitted content area inside that frame; unused space is black padding.
+The driver defaults to `1280x720` and advertises `640x480`, `720x1280`, and `480x640`. The selected tray aspect ratio (`16:9`, `9:16`, `4:3`, or `3:4`) is sent to the driver as the preferred capture format for the next stream open. Camera passthrough can restrict the allowed aspect mask to formats supported by the physical camera. Unused space is black padding.
+
+Producer shared canvases remain fixed at 1920x1080. Negotiated producer canvas sizing is future performance work.
 
 ## Startup model
 
@@ -124,6 +139,7 @@ Installer writes:
 
 - `HKLM\SOFTWARE\VirtuaCam`
 - service `VirtuaCamWatcher` with binary path `VirtuaCamProcess.exe --service`
+- canonical install paths and SHA-256 values for trusted service launch
 
 Installer also removes HKCU `Run` entries for `VirtuaCam` and `VirtuaCamProcess`.
 
@@ -131,6 +147,8 @@ That gives the installed runtime one service-side watcher plus the tray app when
 
 - tray app
 - watcher service that launches `VirtuaCam.exe /startup` when a camera client opens the virtual camera
+
+Service mode validates the canonical install directory and stored `VirtuaCamExeSha256` before starting `VirtuaCam.exe`. Service launch ignores ad hoc environment startup arguments.
 
 ## Driver fallback behavior
 

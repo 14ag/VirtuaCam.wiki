@@ -6,7 +6,9 @@
 - `scripts\install-all.ps1`: root install and startup configuration script
 - `software-project/src/`: CMake project for user-mode binaries
 - `driver-project/`: Visual Studio solution, driver source, and INF
+- `shared/`: driver/user-mode ABI constants and structures
 - `implementation/`: retained WDK and AVStream audit references
+- `test-reports/`: generated proof, audit, and validation artifacts
 
 ## Toolchain expectations
 
@@ -79,6 +81,12 @@ Current default software build stages:
 
 Default build does not stage `DirectPortMFCamera.dll` or `DirectPortMFGraphicsCapture.dll`. Camera and window capture producers are built into `VirtuaCamProcess.exe`.
 
+Driver/user-mode ABI changes must keep `shared/VirtuaCamDriverAbi.h` aligned with both `driver-project` and `software-project`. Run the FrameEx ABI whitebox check when property IDs, status layout, or upload formats change:
+
+```powershell
+.\scripts\test-frame-ex-abi.ps1
+```
+
 ## Runtime logging
 
 Current code supports optional debug logging:
@@ -97,6 +105,16 @@ Installer logs are written under `test-reports\install\`.
 Expected driver warm-up retries are rate-limited in runtime logs: first wait is logged, then periodic waits. Treat repeated non-warm-up `DriverBridge::SendFrame failed` entries as real errors.
 
 ## Validation path
+
+Repository whitebox checks:
+
+```powershell
+.\scripts\test-code-review-20260511.ps1
+.\scripts\test-frame-ex-abi.ps1
+.\scripts\test-performance-audit.ps1 -SkipBuild -SkipRuntime
+```
+
+Run `test-performance-audit.ps1` without skip switches when you need the software build and no-debug runtime PPM dump check.
 
 Use the testing workflow for build, VM, capture, service, menu, and HLK gates:
 
@@ -129,6 +147,7 @@ Fast host proof helpers:
 .\scripts\host-preview-menu-proof.ps1
 .\scripts\host-windows-camera-proof.ps1
 .\scripts\host-media-capture-auto-proof.ps1
+.\scripts\test-host-camera-passthrough-audio-config.ps1
 ```
 
 ## Useful implementation references
@@ -141,3 +160,9 @@ Fast host proof helpers:
 Use those files for driver research and audit context. Treat source files, scripts, manifests, and current test artifacts as final authority for project behavior.
 
 For driver-side changes, check local PDF references before editing driver code or driver docs. At minimum, use the PDF table of contents to find the relevant section, then record the section used in the work notes or PR summary.
+
+For driver property/security changes, add VM proof with the invalid-buffer fuzz script:
+
+```powershell
+.\scripts\test-ks-invalid-buffer-fuzz.ps1 -VmName driver-test
+```
