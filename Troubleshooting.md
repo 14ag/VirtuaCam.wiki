@@ -80,7 +80,7 @@ If selection looks wrong:
 Current settings path:
 
 ```text
-%LOCALAPPDATA%\VirtuaCam\settings.ini
+HKCU\Software\VirtuaCam\Settings
 ```
 
 Settings stored there include:
@@ -91,9 +91,9 @@ Settings stored there include:
 
 If settings reset:
 
-1. confirm `settings.ini` exists after launching `VirtuaCam.exe`
-2. confirm the current Windows user can write under `%LOCALAPPDATA%\VirtuaCam`
-3. change one tray setting and check whether the file timestamp updates
+1. confirm the registry key exists after launching `VirtuaCam.exe`
+2. confirm the current Windows user can write under `HKCU\Software\VirtuaCam\Settings`
+3. change one tray setting and check whether the matching registry value updates
 
 ## Camera passthrough does not select expected microphone
 
@@ -108,14 +108,12 @@ Checks:
 
 1. open `Audio Source` and confirm the microphone appears
 2. unplug/replug the camera and reopen the tray menu
-3. check `%LOCALAPPDATA%\VirtuaCam\settings.ini`
+3. check `HKCU\Software\VirtuaCam\Settings`
 4. run host proof:
 
 ```powershell
 .\scripts\test-host-camera-passthrough-audio-config.ps1
 ```
-
-The staged package does not expose a separate virtual microphone endpoint. Audio capture selection is current plumbing, not a single combined AV device yet.
 
 ## Watcher service missing
 

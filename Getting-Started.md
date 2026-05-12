@@ -68,14 +68,15 @@ Installer will:
 2. Use tray menu to choose source.
 3. Open target app and select `VirtuaCam` or `Virtual Camera Driver`.
 
-Source choices exposed by current code:
+Source choices exposed by normal launch:
 
 - camera passthrough
 - window capture
 - auto-discovery grid
 - discovered producer streams
-- optional PIP slots
 - audio capture devices under `Audio Source`
+
+Launch with `-debug` to expose PIP slots, aspect-ratio masks, diagnostics, logs, and proof tool launchers under `Advanced`.
 
 Two source modes can look similar when no producers are active:
 
@@ -85,10 +86,10 @@ Two source modes can look similar when no producers are active:
 Aspect ratio is available from:
 
 ```text
-Settings > Aspect Ratio > 16:9 | 9:16 | 4:3 | 3:4
+Advanced > Aspect Ratio > 16:9 | 9:16 | 4:3 | 3:4
 ```
 
-The driver defaults to `1280x720` and also advertises `640x480`, `720x1280`, and `480x640`. The selected ratio is sent to the driver as the preferred capture format for the next stream open, and camera passthrough can restrict the allowed driver aspect mask to formats supported by the physical camera. The producer preserves source shape and uses black padding instead of stretching.
+This menu is visible only when `VirtuaCam.exe` runs with `-debug`. The driver defaults to `1280x720` and also advertises `640x480`, `720x1280`, and `480x640`. The selected ratio is sent to the driver as the preferred capture format for the next stream open, and camera passthrough can restrict the allowed driver aspect mask to formats supported by the physical camera. The producer preserves source shape and uses black padding instead of stretching.
 
 Audio capture device selection is available from:
 
@@ -96,12 +97,12 @@ Audio capture device selection is available from:
 Audio Source > None | <active WASAPI capture device>
 ```
 
-Startup falls back to `Stereo Mix` when present. Camera passthrough attempts to select a matching USB camera microphone before saving the selection. This is capture-side audio plumbing only; the staged package does not expose a separate virtual microphone endpoint.
+Startup falls back to `Stereo Mix` when present. Camera passthrough attempts to select a matching USB camera microphone before saving the selection.
 
 PIP toggles, aspect ratio, and selected audio capture device persist in:
 
 ```text
-%LOCALAPPDATA%\VirtuaCam\settings.ini
+HKCU\Software\VirtuaCam\Settings
 ```
 
 ## Output inventory

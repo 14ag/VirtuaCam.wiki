@@ -29,7 +29,9 @@ Responsibilities:
 Notable behavior from current source:
 
 - supports `/startup` or `-startup` silent tray launch
-- stores PIP toggles, aspect ratio, and selected audio capture device in `%LOCALAPPDATA%\VirtuaCam\settings.ini`
+- stores PIP toggles, aspect ratio, and selected audio capture device in `HKCU\Software\VirtuaCam\Settings`
+- keeps normal tray launch focused on Preview, Source, Audio Source, About, and Exit
+- exposes PIP, aspect-ratio masks, diagnostics, logs, and proof launchers only when launched with `-debug`
 - enumerates active WASAPI capture devices for the `Audio Source` tray menu
 - attempts to select a matching USB camera microphone for camera passthrough
 - updates telemetry from broker state plus driver connection state

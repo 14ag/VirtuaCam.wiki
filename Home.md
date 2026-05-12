@@ -19,7 +19,8 @@ Use this wiki as long-form project documentation for the separate GitHub wiki re
 - `avshws.sys` exposes virtual camera to Windows camera clients.
 - Current shipping path is the AVStream kernel-driver path. The Media Foundation virtual-camera path is not the default runtime path.
 - Default packaging keeps camera and window producers built into `VirtuaCamProcess.exe`; `DirectPortConsumer.dll` remains the dynamic producer module.
-- Tray settings include source mode, PIP toggles, aspect ratio, and audio source selection. PIP, aspect ratio, and selected audio capture device persist in `%LOCALAPPDATA%\VirtuaCam\settings.ini`.
+- Normal tray settings include source mode, preview, audio source, About, and Exit. PIP, aspect-ratio masks, diagnostics, logs, and proof launchers are available only with `VirtuaCam.exe -debug`.
+- PIP toggles, aspect ratio, and selected audio capture device persist in `HKCU\Software\VirtuaCam\Settings`.
 - `DriverBridge` prefers the shared FrameEx ABI for BGRA32/NV12 uploads when the driver reports support, with legacy BGR24 fallback.
 
 ## Repository map
