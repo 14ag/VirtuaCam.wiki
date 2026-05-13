@@ -1,6 +1,6 @@
-# Virtual Webcam v2 Wiki
+# VirtuaCam Wiki
 
-Virtual Webcam v2 is Windows virtual camera stack built from user-mode compositor and AVStream kernel driver.
+VirtuaCam is Windows virtual camera stack built from user-mode compositor and AVStream kernel driver.
 
 Use this wiki as long-form project documentation for the separate GitHub wiki repository:
 

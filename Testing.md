@@ -2,7 +2,7 @@
 
 [[_TOC_]]
 
-This page documents current test workflow for Virtual Webcam v2. Driver and capture work must be tested in Hyper-V, not on the host machine. A run passes only when `software-project\webcam.html` shows a live webcam feed from the selected source window. A live camera track by itself is not enough; black output fails the capture test.
+This page documents current test workflow for VirtuaCam. Driver and capture work must be tested in Hyper-V, not on the host machine. A run passes only when `software-project\webcam.html` shows a live webcam feed from the selected source window. A live camera track by itself is not enough; black output fails the capture test.
 
 ## Test roles
 
@@ -114,13 +114,7 @@ Use root script. It builds user-mode software, builds the driver, runs `Inf2Cat`
 .\scripts\build-all.ps1
 ```
 
-Useful variants:
-
-```powershell
-.\scripts\build-all.ps1 -Clean
-.\scripts\build-all.ps1 -SkipDriver
-.\scripts\build-all.ps1 -SkipSoftware
-```
+The build is clean by default and always stages the complete package.
 
 Verify staged package:
 

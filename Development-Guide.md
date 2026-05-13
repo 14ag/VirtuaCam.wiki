@@ -35,17 +35,7 @@ Full build:
 .\scripts\build-all.ps1
 ```
 
-Software-only iteration on the same script:
-
-```powershell
-.\scripts\build-all.ps1 -SkipDriver
-```
-
-Driver-only iteration on the same script:
-
-```powershell
-.\scripts\build-all.ps1 -SkipSoftware
-```
+The build is clean by default and always stages the complete software and driver package.
 
 Canonical install path:
 

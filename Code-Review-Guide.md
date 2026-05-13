@@ -149,7 +149,7 @@ Run the smallest gate that proves the reviewed surface. Driver tests must run in
 | --- | --- |
 | Documentation only | Path/link check for referenced files and scripts; no VM test required. |
 | Baseline static review | `.\scripts\test-code-review-20260511.ps1`; `.\scripts\test-frame-ex-abi.ps1`; `.\scripts\test-performance-audit.ps1 -SkipBuild -SkipRuntime` |
-| User-mode runtime | `.\scripts\build-all.ps1 -SkipDriver`; targeted host proof if no driver behavior changed. |
+| User-mode runtime | `.\scripts\build-all.ps1`; targeted host proof if no driver behavior changed. |
 | Full package/build/install | `.\scripts\build-all.ps1`; verify `output\` against `scripts\tools\artifact-manifest.ps1`; elevated `.\scripts\install-all.ps1` only when install validation is in scope. |
 | Driver/KS property security | `.\scripts\test-ks-invalid-buffer-fuzz.ps1 -VmName driver-test` |
 | Driver/runtime integration | `.\scripts\hyperv-clean-validate.ps1 -VmName driver-test`; `.\scripts\hyperv-proof-chrome.ps1 -VmName driver-test`; collect `test-reports\`. |

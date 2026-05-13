@@ -4,4 +4,5 @@
 - [Development Guide](Development-Guide)
 - [Code Review Guide](Code-Review-Guide)
 - [Testing](Testing)
+- [vHLK Fix Workflow](vHLK-Fix-Workflow)
 - [Troubleshooting](Troubleshooting)

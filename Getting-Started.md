@@ -32,14 +32,8 @@ From repository root:
 ```
 
 Artifacts stage into `output/` by default. This staged package is the canonical install input.
-
-Useful variants:
-
-```powershell
-.\scripts\build-all.ps1 -Clean
-.\scripts\build-all.ps1 -SkipDriver
-.\scripts\build-all.ps1 -SkipSoftware
-```
+The build is clean by default and always includes software and driver artifacts.
+During driver signing the build creates `.driver-package-work` as a temporary INF/catalog workspace. The final installable files are staged in `output/`.
 
 There is one staged package path: `output/`.
 
