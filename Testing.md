@@ -65,8 +65,21 @@ Run checks that match the changed surface before VM proof:
 ```powershell
 .\scripts\test-code-review-20260511.ps1
 .\scripts\test-frame-ex-abi.ps1
+.\scripts\test-camera-profile-contract.ps1
 .\scripts\test-performance-audit.ps1 -SkipBuild -SkipRuntime
 ```
+
+The vHLK task menu is available from the repository root:
+
+```batch
+batch-scripts\vhlk-tasklist.bat
+```
+
+Use it to run local gates, driver-test gates, failed-name export, and failed-only vHLK with the 2-failure research gate.
+
+Before failed-only vHLK, `scripts\run-vhlk-failed-only.ps1` installs the staged driver package into `driver-test` and leaves it installed. Use `-SkipDutInstall` only when the DUT is already verified to have the staged package.
+
+`scripts\test-ai-window-cli.ps1` verifies the headless AI helper path. `VirtuaCam.exe --windows` writes JSON to stdout for the currently capturable windows and exits without starting the tray app.
 
 Use the full performance audit script when you also want software build and no-debug runtime dump validation:
 

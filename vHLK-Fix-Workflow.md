@@ -41,18 +41,35 @@ Current pass artifacts:
 
 ### Stage 3 - Failed-Only vHLK Prep
 
-- [ ] Export current failed names from controller if possible.
-- [ ] Use fallback `test-reports/vhlk-oneclick-20260512-202918/failed-test-names.txt` only if controller export is unavailable.
+- [x] Export current failed names from controller if possible.
+- [x] Use fallback `test-reports/vhlk-oneclick-20260512-202918/failed-test-names.txt` only if controller export is unavailable.
 - [ ] Document impossible lab/tool blockers under `docs/` before skipping them.
 
 ### Stage 4 - Failed-Only vHLK
 
-- [ ] Run `.\scripts\run-vhlk-tests.ps1 -TestNameListPath <failed-list>`.
-- [ ] Stop at 10 failures.
+- [x] Run `.\scripts\run-vhlk-tests.ps1 -TestNameListPath <failed-list>`.
+- [x] Stop at 2 failures for research.
+- [ ] Stop at 10 failures if the 2-failure research gate is disabled or bypassed.
 - [ ] Patch, then rerun Stage 1 and Stage 2 before more vHLK.
+- [x] Failed-only monitor counts the selected test list as the run total. Whole-project size is kept separately as `ProjectTotal`.
+- [x] Failed-only clean/cancel touches only selected tests, so unrelated project results stay intact.
+
+Current failed-only result:
+
+- `test-reports/vhlk-oneclick-20260513-080058`
+- Failed tests: `CAMERA_PROFILES - Log all profiles`, `CAMERA_PROFILES - Verify KSCAMERAPROFILE_BalancedVideoAndPhoto enum all`
 
 ## Current Automation Notes
 
 - `hyperv-proof-chrome.ps1` now reads `DRIVER_TEST_VM_USERNAME` and `DRIVER_TEST_VM_PASSWORD` from `.env` for noninteractive runs.
 - Chrome proof waits for settled interactive readiness after driver-install reboot before opening the browser proof.
 - Browser proof and held-session readiness windows are `240` seconds so the scheduled task start delay does not consume the whole proof window.
+- `scripts\export-vhlk-failed-tests.ps1` exports controller failed names into `test-reports\vhlk-failed-export-*`.
+- `scripts\install-driver-for-vhlk.ps1` installs staged `output\` artifacts into `driver-test` and leaves them installed for HLK.
+- `scripts\run-vhlk-failed-only.ps1` exports failed names, installs the staged driver in the DUT, then runs `run-vhlk-tests.ps1` with `-ResearchGateFailureCount 2` and `-StopOnFailureCount 10`.
+- `scripts\run-vhlk-tests.ps1 -TestNameListPath <failed-list>` monitors only selected tests for `Total`, `Completed`, pass/fail, queue, and groups so the run exits when the failed-only list finishes.
+- In selected mode, `run-vhlk-tests.ps1` also scopes result cleanup and queued/running cancellation to the selected tests.
+- `batch-scripts\vhlk-tasklist.bat` provides a menu using `[selector](../batch-scripts/binaries/selector.bat)`.
+- The batch local gate uses `$ErrorActionPreference='Stop'` so the menu fails on the first failed gate.
+- If controller export has no failed tests, `scripts\run-vhlk-failed-only.ps1` exits successfully without reinstalling or queuing vHLK.
+- Local gates include `scripts\test-ai-window-cli.ps1`, which checks the headless `VirtuaCam.exe --windows` capturable-window JSON path.
