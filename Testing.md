@@ -23,11 +23,17 @@ The run order is:
 1. Local gate: parse changed PowerShell, run `test-vhlk-runner-flow.ps1`, `test-code-review-20260511.ps1`, `test-frame-ex-abi.ps1`, `test-camera-profile-contract.ps1`, `test-driver-pnp-contract.ps1`, `test-ai-window-cli.ps1`, then `build-all.ps1 -Clean`.
 2. Driver-test gate: run `test-driver-dshow-probe.ps1 -Modes list,yuy2,nv12,rgb32,video2`, `hyperv-proof-windows-camera.ps1`, and `hyperv-proof-chrome.ps1`.
 3. vHLK prep: export controller failed names with `export-vhlk-failed-tests.ps1`.
-4. Failed-only vHLK: filter documented lab blockers with `filter-vhlk-test-list.ps1`, then run `run-vhlk-failed-only.ps1` with `-ResearchGateFailureCount 2`, `-StopOnFailureCount 10`, and `-MaxControllerReconnectFailures 5`.
-5. Final vHLK sanity: after all gates pass, run `install-driver-for-vhlk.ps1`, then full `run-vhlk-tests.ps1`.
+4. Failed-only vHLK: run `run-vhlk-failed-only.ps1` with `-ResearchGateFailureCount 2`, `-StopOnFailureCount 10`, and `-MaxControllerReconnectFailures 5`.
+5. Final vHLK sanity: after all gates pass, run full `run-vhlk-tests.ps1`.
 6. Post-vHLK assertion: read current docs and assert feature status only when all prior gates pass.
 
 Browser proof must report `state.videoWidth = 1920` and `state.videoHeight = 1080`.
+
+`run-vhlk-failed-only.ps1` fresh-starts `vhlk`, restores `driver-test` from checkpoint `clean`, exports failed names, filters `docs\vhlk-blocked-test-names.txt`, installs staged `output\` into the DUT, queues the selected failed list, and writes status artifacts.
+
+`run-vhlk-tests.ps1` fresh-starts `vhlk`, restores `driver-test` from checkpoint `clean`, installs staged `output\` into the DUT, queues tests, monitors selected or project totals, and exits when `Completed >= Total`.
+
+The vHLK runner stops after `5` consecutive controller reconnect failures and writes `controller-reconnect-limit.json`. Failed-name export writes `export-incomplete.json` on failure. DUT install writes `error.txt` on failure. Wrapper scripts check child process status through `$LASTEXITCODE`.
 
 If wiki pages do not document a required command, artifact, pass criterion, blocker rule, or stop rule, update the wiki before relying on repo scanning.
 
@@ -95,11 +101,13 @@ The vHLK task menu is available from the repository root:
 batch-scripts\vhlk-tasklist.bat
 ```
 
-Use it to run local gates, driver-test gates, failed-name export, and failed-only vHLK with the 2-failure research gate.
+Use the batch menu to run local gates, driver-test gates, failed-name export, and failed-only vHLK with the 2-failure research gate.
 
-Before failed-only vHLK, `scripts\run-vhlk-failed-only.ps1` installs the staged driver package into `driver-test` and leaves it installed. Use `-SkipDutInstall` only when the DUT is already verified to have the staged package.
+Before failed-only vHLK, `scripts\run-vhlk-failed-only.ps1` fresh-starts VMs, installs the staged driver package into `driver-test`, and leaves it installed. Use `-SkipDutInstall` only when the DUT is already verified to have the staged package.
 
-`scripts\test-ai-window-cli.ps1` verifies the headless AI helper path. `VirtuaCam.exe --windows` writes JSON to stdout for the currently capturable windows and exits without starting the tray app.
+`scripts\export-vhlk-failed-tests.ps1` writes `latest-status.json`, `failed-test-names.txt`, and `export-incomplete.json` when export does not finish.
+
+`scripts\test-ai-window-cli.ps1` verifies the headless AI helper path. `VirtuaCam.exe --windows` writes JSON to stdout for windows that can be captured and exits without starting the tray app.
 
 Use the full performance audit script when you also want software build and no-debug runtime dump validation:
 
@@ -546,7 +554,13 @@ The repository also includes a queue/monitor helper that reads controller creden
 .\scripts\run-vhlk-tests.ps1
 ```
 
-The latest retained report is `test-reports\vhlk-final-report-20260511.md`. It did not record a clean playlist pass. One executed run had 10 passed tests, one 480p capture-record failure, one running test, and 101 queued tests. A later attempt queued 113 tests but none started inside the 15-minute monitor window. Current code advertises 480p and portrait modes; rerun the targeted 480p record test before treating that failure as closed.
+The failed-only entry point reads `.env` credentials and runs the current failed list:
+
+```powershell
+.\scripts\run-vhlk-failed-only.ps1
+```
+
+The failed-only runner writes `test-reports\vhlk-failed-only-<timestamp>` and delegates monitored vHLK execution to `test-reports\vhlk-oneclick-<timestamp>`.
 
 > Source: https://learn.microsoft.com/en-us/windows-hardware/test/hlk/getstarted/step-6-select-and-run-tests
 > Source: https://learn.microsoft.com/en-us/windows-hardware/test/hlk/user/hlk-studio---tests-tab

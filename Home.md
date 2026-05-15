@@ -40,6 +40,7 @@ scripts/test-frame-ex-abi.ps1
 scripts/test-performance-audit.ps1
 scripts/RUN-TESTS.md
 scripts/run-vhlk-tests.ps1
+scripts/run-vhlk-failed-only.ps1
 scripts/tools/artifact-manifest.ps1
 ```
 
@@ -57,7 +58,9 @@ scripts/tools/artifact-manifest.ps1
 - Driver install currently assumes test-signing mode.
 - Hyper-V browser proof, Windows Camera proof, service proof, and HLK smoke are the main integration gates.
 - Driver and HLK testing belongs in Hyper-V VM `driver-test`; HLK controller work uses `vhlk`.
-- Latest retained vHLK report did not record a clean playlist pass. It captured one executed run with 10 passed tests, one 480p record failure, one running test, and 101 queued tests, plus a later queue attempt where no tests started during the monitor window.
-- Current code advertises 480p and portrait modes, but rerun targeted vHLK before treating the playlist as clean.
+- Failed-only vHLK uses `scripts\run-vhlk-failed-only.ps1`. It fresh-starts VMs, exports failed names, filters documented blockers, installs the DUT driver, runs the selected failed list, stops at the configured failure gates, and writes status artifacts.
+- Full vHLK sanity uses `scripts\run-vhlk-tests.ps1`. It fresh-starts VMs and installs the DUT driver by default.
+- Current failed-only vHLK state: `test-reports/vhlk-oneclick-20260516-014142` has `2` selected tests, `1` pass, and `1` profile-interface failure.
+- `VirtuaCam.exe --windows` is the headless AI window-enumeration mode. It returns capturable windows as JSON.
 - Current performance debt: `DriverBridge` still uses D3D11 staging readback before upload, and producer canvases remain fixed at 1920x1080.
 - Root repo docs are the current project docs. Use retained `implementation/` references for driver research, then verify against source, scripts, and latest test artifacts before documenting behavior.
