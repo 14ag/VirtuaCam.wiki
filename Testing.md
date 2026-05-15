@@ -14,6 +14,23 @@ This page documents current test workflow for VirtuaCam. Driver and capture work
 
 Do not write real passwords into scripts, wiki pages, or committed logs. Use `-GuestPasswordPlaintext "<guest-password>"` only at run time.
 
+## Agent run tests entry point
+
+When the user says `run tests`, use `skills/run-tests/SKILL.md` and `scripts/RUN-TESTS.md`.
+
+The run order is:
+
+1. Local gate: parse changed PowerShell, run `test-vhlk-runner-flow.ps1`, `test-code-review-20260511.ps1`, `test-frame-ex-abi.ps1`, `test-camera-profile-contract.ps1`, `test-driver-pnp-contract.ps1`, `test-ai-window-cli.ps1`, then `build-all.ps1 -Clean`.
+2. Driver-test gate: run `test-driver-dshow-probe.ps1 -Modes list,yuy2,nv12,rgb32,video2`, `hyperv-proof-windows-camera.ps1`, and `hyperv-proof-chrome.ps1`.
+3. vHLK prep: export controller failed names with `export-vhlk-failed-tests.ps1`.
+4. Failed-only vHLK: filter documented lab blockers with `filter-vhlk-test-list.ps1`, then run `run-vhlk-failed-only.ps1` with `-ResearchGateFailureCount 2`, `-StopOnFailureCount 10`, and `-MaxControllerReconnectFailures 5`.
+5. Final vHLK sanity: after all gates pass, run `install-driver-for-vhlk.ps1`, then full `run-vhlk-tests.ps1`.
+6. Post-vHLK assertion: read current docs and assert feature status only when all prior gates pass.
+
+Browser proof must report `state.videoWidth = 1920` and `state.videoHeight = 1080`.
+
+If wiki pages do not document a required command, artifact, pass criterion, blocker rule, or stop rule, update the wiki before relying on repo scanning.
+
 ## Pass gates
 
 Every meaningful change should pass the smallest relevant gate first, then move outward.
@@ -66,8 +83,11 @@ Run checks that match the changed surface before VM proof:
 .\scripts\test-code-review-20260511.ps1
 .\scripts\test-frame-ex-abi.ps1
 .\scripts\test-camera-profile-contract.ps1
+.\scripts\test-driver-pnp-contract.ps1
 .\scripts\test-performance-audit.ps1 -SkipBuild -SkipRuntime
 ```
+
+`test-driver-pnp-contract.ps1` confirms PnP query-remove handling, close callbacks, device capabilities, INF hardware removal-policy override, and vHLK blocker filtering.
 
 The vHLK task menu is available from the repository root:
 

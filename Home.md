@@ -8,6 +8,7 @@ Use this wiki as long-form project documentation for the separate GitHub wiki re
 - [Architecture](Architecture)
 - [Development Guide](Development-Guide)
 - [Testing](Testing)
+- [Run Tests Agent Entry Point](Testing#agent-run-tests-entry-point)
 - [Troubleshooting](Troubleshooting)
 
 ## Quick summary
@@ -37,6 +38,7 @@ scripts/clean-output.ps1
 scripts/test-code-review-20260511.ps1
 scripts/test-frame-ex-abi.ps1
 scripts/test-performance-audit.ps1
+scripts/RUN-TESTS.md
 scripts/run-vhlk-tests.ps1
 scripts/tools/artifact-manifest.ps1
 ```

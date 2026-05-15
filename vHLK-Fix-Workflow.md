@@ -24,6 +24,9 @@ This page is the current checklist for `vhlk-fixes`. Run stages in order. Fix ba
 - [x] Run `.\scripts\test-vhlk-runner-flow.ps1`.
 - [x] Run `.\scripts\test-code-review-20260511.ps1`.
 - [x] Run `.\scripts\test-frame-ex-abi.ps1`.
+- [x] Run `.\scripts\test-camera-profile-contract.ps1`.
+- [x] Run `.\scripts\test-driver-pnp-contract.ps1`.
+- [x] Run `.\scripts\test-ai-window-cli.ps1`.
 - [x] Run `.\scripts\build-all.ps1 -Clean`.
 
 ### Stage 2 - Driver-Test Gate
@@ -43,7 +46,8 @@ Current pass artifacts:
 
 - [x] Export current failed names from controller if possible.
 - [x] Use fallback `test-reports/vhlk-oneclick-20260512-202918/failed-test-names.txt` only if controller export is unavailable.
-- [ ] Document impossible lab/tool blockers under `docs/` before skipping them.
+- [x] Document impossible lab/tool blockers under `docs/` before skipping them.
+- [x] Filter documented lab/tool blockers with `.\scripts\filter-vhlk-test-list.ps1`.
 
 ### Stage 4 - Failed-Only vHLK
 
@@ -56,8 +60,9 @@ Current pass artifacts:
 
 Current failed-only result:
 
-- `test-reports/vhlk-oneclick-20260513-080058`
-- Failed tests: `CAMERA_PROFILES - Log all profiles`, `CAMERA_PROFILES - Verify KSCAMERAPROFILE_BalancedVideoAndPhoto enum all`
+- `test-reports/vhlk-oneclick-20260515-111336`
+- Failed tests: `DF - PNP Remove Device Test (Reliability)`, `DF - Reinstall with IO Before and After (Reliability)`
+- Current fix target: PnP removal policy and outstanding-open handling for root virtual camera reinstall/remove cycles.
 
 ## Current Automation Notes
 
@@ -66,9 +71,12 @@ Current failed-only result:
 - Browser proof and held-session readiness windows are `240` seconds so the scheduled task start delay does not consume the whole proof window.
 - `scripts\export-vhlk-failed-tests.ps1` exports controller failed names into `test-reports\vhlk-failed-export-*`.
 - `scripts\install-driver-for-vhlk.ps1` installs staged `output\` artifacts into `driver-test` and leaves them installed for HLK.
-- `scripts\run-vhlk-failed-only.ps1` exports failed names, installs the staged driver in the DUT, then runs `run-vhlk-tests.ps1` with `-ResearchGateFailureCount 2` and `-StopOnFailureCount 10`.
+- `scripts\run-vhlk-failed-only.ps1` exports failed names, installs the staged driver in the DUT, then runs `run-vhlk-tests.ps1` with `-ResearchGateFailureCount 2`, `-StopOnFailureCount 10`, and `-MaxControllerReconnectFailures 5`.
 - `scripts\run-vhlk-tests.ps1 -TestNameListPath <failed-list>` monitors only selected tests for `Total`, `Completed`, pass/fail, queue, and groups so the run exits when the failed-only list finishes.
 - In selected mode, `run-vhlk-tests.ps1` also scopes result cleanup and queued/running cancellation to the selected tests.
+- `scripts\run-vhlk-tests.ps1` stops after 5 consecutive controller reconnect failures and writes `controller-reconnect-limit.json`.
+- `scripts\run-vhlk-tests.ps1` preserves selected-test array semantics when only one failed test is selected.
+- `scripts\filter-vhlk-test-list.ps1` removes documented lab/tool blockers from a failed-name list and writes a filtered failed-only list.
 - `batch-scripts\vhlk-tasklist.bat` provides a menu using `[selector](../batch-scripts/binaries/selector.bat)`.
 - The batch local gate uses `$ErrorActionPreference='Stop'` so the menu fails on the first failed gate.
 - If controller export has no failed tests, `scripts\run-vhlk-failed-only.ps1` exits successfully without reinstalling or queuing vHLK.

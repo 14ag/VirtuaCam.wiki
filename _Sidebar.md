@@ -4,5 +4,6 @@
 - [Development Guide](Development-Guide)
 - [Code Review Guide](Code-Review-Guide)
 - [Testing](Testing)
+- [Run Tests Agent Entry Point](Testing#agent-run-tests-entry-point)
 - [vHLK Fix Workflow](vHLK-Fix-Workflow)
 - [Troubleshooting](Troubleshooting)
