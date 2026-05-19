@@ -66,6 +66,8 @@ Every meaningful change should pass the smallest relevant gate first, then move 
 
 `test-camera-profile-contract.ps1` also checks that preview, capture, and still/image pins can hold different selected video formats while streaming. Image-pin photo tests use the per-pin selected `KS_VIDEOINFOHEADER` when the shared simulated source uses another format.
 
+H264 record coverage uses 1280x720 `VIDEOINFO2` capture ranges. DirectShow legacy `VIDEOINFO` enumeration stays on the reduced probe set while Media Foundation and HLK can select the 720p record format.
+
 ## Safety rules for driver work
 
 - Keep kernel changes out of host testing. Use `driver-test` for install, verifier, crash repro, and capture proof.
