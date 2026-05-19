@@ -9,29 +9,43 @@ This page documents current test workflow for VirtuaCam. Driver and capture work
 | Role | Default name | Purpose |
 | --- | --- | --- |
 | Host | developer workstation | Builds package into `output\`, drives PowerShell automation, and stores test artifacts under `test-reports\`. |
-| DUT VM | `driver-test` | Installs `avshws.sys`, runs `VirtuaCam.exe`, opens real source windows, and exposes browser proof over Chrome or Edge remote debugging. |
+| DUT VM | `driver-test` | Installs `avshws.sys`, runs `VirtuaCam.exe`, opens real source windows, and runs Windows Camera proof. |
 | HLK controller VM | `vhlk` | Runs HLK Controller and HLK Studio for driver certification smoke and full HLK batches. |
 
 Do not write real passwords into scripts, wiki pages, or committed logs. Use `-GuestPasswordPlaintext "<guest-password>"` only at run time.
 
 ## Agent run tests entry point
 
-When the user says `run tests`, use `skills/run-tests/SKILL.md` and `scripts/RUN-TESTS.md`.
+When the user says `run tests`, use `skills/run-tests/SKILL.md` and `scripts/RUN-TESTS.md`. Root `TEST.md` is the agent-facing summary of the same run order and stop rules.
 
 The run order is:
 
-1. Local gate: parse changed PowerShell, run `test-vhlk-runner-flow.ps1`, `test-code-review-20260511.ps1`, `test-frame-ex-abi.ps1`, `test-camera-profile-contract.ps1`, `test-driver-pnp-contract.ps1`, `test-ai-window-cli.ps1`, then `build-all.ps1 -Clean`.
-2. Driver-test gate: run `test-driver-dshow-probe.ps1 -Modes list,yuy2,nv12,rgb32,video2`, `hyperv-proof-windows-camera.ps1`, and `hyperv-proof-chrome.ps1`.
+1. Local gate: parse changed PowerShell, run `test-vhlk-runner-flow.ps1`, `test-setup-registry-debug-mic.ps1`, `test-code-review-20260511.ps1`, `test-frame-ex-abi.ps1`, `test-camera-profile-contract.ps1`, `test-driver-pnp-contract.ps1`, `test-ai-window-cli.ps1`, then `build-all.ps1 -Clean`.
+2. Driver-test gate: run `test-driver-dshow-probe.ps1 -Modes list,yuy2,nv12,rgb32,video2` and `hyperv-proof-windows-camera.ps1`. Windows Camera proof also checks the virtual microphone endpoint inside `driver-test`; with the user-mode feed bridge disabled, `audio-ioctl-fuzz.txt` records endpoint OK status.
 3. vHLK prep: export controller failed names with `export-vhlk-failed-tests.ps1`.
 4. Failed-only vHLK: run `run-vhlk-failed-only.ps1` with `-ResearchGateFailureCount 2`, `-StopOnFailureCount 10`, and `-MaxControllerReconnectFailures 5`.
 5. Final vHLK sanity: after all gates pass, run full `run-vhlk-tests.ps1`.
 6. Post-vHLK assertion: read current docs and assert feature status only when all prior gates pass.
 
-Browser proof must report `state.videoWidth = 1920` and `state.videoHeight = 1080`.
+Chrome or browser proof is not part of the default local or driver-test gate. Run it only when explicitly requested.
 
 `run-vhlk-failed-only.ps1` fresh-starts `vhlk`, restores `driver-test` from checkpoint `clean`, exports failed names, filters `docs\vhlk-blocked-test-names.txt`, installs staged `output\` into the DUT, queues the selected failed list, and writes status artifacts.
 
 `run-vhlk-tests.ps1` fresh-starts `vhlk`, restores `driver-test` from checkpoint `clean`, installs staged `output\` into the DUT, queues tests, monitors selected or project totals, and exits when `Completed >= Total`.
+
+After fixing a 2-failure research stop, rerun the local gate and `driver-test` gate, then resume the current failed or remaining playlist. Do not restart completed playlist tests. Queue the full project only for final vHLK sanity.
+
+The vHLK iteration loop is:
+
+1. Run local regression tests in `driver-test`.
+2. Run vHLK only after local and `driver-test` gates pass.
+3. When two vHLK tests fail in one iteration, stop the run, export failed names/status, collect artifacts, research the failed tests, and patch.
+4. Rerun local and `driver-test` gates.
+5. Retest the failed vHLK set.
+6. If the failed set still fails, repeat the failure loop.
+7. If the failed set passes, resume vHLK with tests after the failed set plus current non-passed tests.
+8. After the last queued vHLK test passes, run final full vHLK sanity from the start and rerun all local and `driver-test` gates.
+9. Update documentation after final verification passes.
 
 The vHLK runner stops after `5` consecutive controller reconnect failures and writes `controller-reconnect-limit.json`. Failed-name export writes `export-incomplete.json` on failure. DUT install writes `error.txt` on failure. Wrapper scripts check child process status through `$LASTEXITCODE`.
 
@@ -44,12 +58,11 @@ Every meaningful change should pass the smallest relevant gate first, then move 
 1. Whitebox gate: targeted source checks pass for the changed surface.
 2. Build gate: `.\scripts\build-all.ps1` succeeds and stages complete package under `output\`.
 3. Clean VM gate: restored `driver-test` checkpoint has no `avshws` driver package, no `ROOT\AVSHWS` device, and no stale VirtuaCam temp folders.
-4. Browser proof gate: `webcam.html` reaches `phase=live`, reports non-zero `videoWidth` and `videoHeight`, and screenshot shows selected source window.
+4. Windows Camera gate: Camera app opens `Virtual Camera Driver` and screenshot shows the held proof/source window.
 5. Three-method capture gate: PrintWindow, Windows Graphics Capture, and BitBlt each pass against separate real windows.
-6. Windows Camera gate: Camera app opens `Virtual Camera Driver` and screenshot shows the held proof/source window.
-7. Service gate: `VirtuaCamWatcher` is installed, running, and it launches `VirtuaCam.exe /startup` when a camera client opens the virtual camera.
-8. Menu gate: native tray menu hover keeps arrow cursor; wait cursor or app-starting cursor counts as failure.
-9. HLK gate: DUT is `Ready` in HLK pool, `Virtual Camera Driver` target is selected as a device target, and a small smoke test such as `ApiValidator` passes before longer batches.
+6. Service gate: `VirtuaCamWatcher` is installed, running, and it launches `VirtuaCam.exe /startup` when a camera client opens the virtual camera.
+7. Menu gate: native tray menu hover keeps arrow cursor; wait cursor or app-starting cursor counts as failure.
+8. HLK gate: DUT is `Ready` in HLK pool, `Virtual Camera Driver` target is selected as a device target, and a small smoke test such as `ApiValidator` passes before longer batches.
 
 ## Safety rules for driver work
 
@@ -70,6 +83,7 @@ The harness writes timestamped outputs. Keep the JSON summary, host log, guest l
 | Single browser proof | `test-reports\playwright\<timestamp>\vm-webcam-proof.json` |
 | Three-method proof | `test-reports\playwright\three-capture-proof\<timestamp>\three-capture-proof-summary.json` |
 | Windows Camera proof | `test-reports\windows-camera\<timestamp>\windows-camera-proof.json` |
+| Virtual microphone IOCTL fuzz | `test-reports\windows-camera\<timestamp>\audio-ioctl-fuzz.txt` |
 | Service/menu regression | `test-reports\hyperv-service-menu-regression\<timestamp>\service-menu-summary.json` |
 | HLK preflight | `test-reports\hyperv-hlk-preflight\<timestamp>\guest-hlk-preflight.json` |
 | HLK target creation | `test-reports\hyperv-hlk-target-create\<timestamp>\device-target-create-*.json` |
@@ -87,6 +101,7 @@ Run checks that match the changed surface before VM proof:
 
 ```powershell
 .\scripts\test-code-review-20260511.ps1
+.\scripts\test-setup-registry-debug-mic.ps1
 .\scripts\test-frame-ex-abi.ps1
 .\scripts\test-camera-profile-contract.ps1
 .\scripts\test-driver-pnp-contract.ps1
@@ -170,7 +185,7 @@ if ($missing) { throw "Missing staged artifacts: $($missing -join ', ')" }
 Expected result:
 
 - Script ends with `BUILD-ALL SUCCEEDED`.
-- `output\VirtuaCam.exe`, `output\VirtuaCamProcess.exe`, `output\avshws.inf`, `output\avshws.sys`, `output\avshws.cat`, and `output\VirtualCameraDriver-TestSign.cer` exist.
+- `output\VirtuaCam.exe`, `output\VirtuaCamProcess.exe`, `output\avshws.inf`, `output\avshws.sys`, `output\avshws.cat`, `output\virtuacam-mic.inf`, `output\virtuacam_mic.sys`, `output\virtuacam-mic.cat`, and `output\VirtualCameraDriver-TestSign.cer` exist.
 
 ## 3. Refresh clean DUT checkpoint
 
@@ -221,7 +236,9 @@ Expected result:
 - SSH validation passes when `-EnableSsh` was used.
 - With `-RequireHlkClient`, HLK client packages exist and `HLKSvc` is running.
 
-## 5. Run single browser proof
+## 5. Run optional browser proof
+
+Browser proof is optional and is not part of the default `run tests` gate.
 
 `hyperv-proof-chrome.ps1` restores `clean`, copies `output\`, `scripts\install-all.ps1`, `scripts\tools\artifact-manifest.ps1`, and `software-project\webcam.html` into the guest, installs the package, starts a held webcam session, then uses Playwright to attach to the browser and inspect `webcam.html`.
 
@@ -329,6 +346,7 @@ Pass criteria:
 - `windows-camera-proof.json` reports `Success=true`.
 - `windows-camera-proof.png` shows the Windows Camera app open.
 - The Camera app preview displays the held proof/source window content.
+- `audio-ioctl-fuzz.txt` reports `PASS VirtuaCam microphone endpoint OK; user-mode feed bridge unavailable` when `VIRTUACAM_MIC_ENABLE_USERMODE_FEED` is `0`.
 - Artifacts land under `test-reports\windows-camera\<timestamp>\`.
 
 ## 7a. Run host-side proof helpers
@@ -489,7 +507,7 @@ Expected result:
 
 ## 12. Install current package into HLK DUT
 
-When preparing for HLK, install the same staged `output\` package that passed browser proof.
+When preparing for HLK, install the same staged `output\` package that passed Windows Camera proof.
 
 ```powershell
 $guestPassword = ConvertTo-SecureString "<dut-password>" -AsPlainText -Force

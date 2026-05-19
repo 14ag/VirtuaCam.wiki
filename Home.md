@@ -18,6 +18,7 @@ Use this wiki as long-form project documentation for the separate GitHub wiki re
 - `DirectPortBroker.dll` composites discovered producer streams on GPU.
 - `DriverBridge` pushes frames into `avshws.sys` with custom `IKsPropertySet`.
 - `avshws.sys` exposes virtual camera to Windows camera clients.
+- `virtuacam_mic.sys` exposes `VirtuaCam Microphone`, a capture-only 48 kHz 16-bit stereo PortCls endpoint. The user-mode feed bridge is compiled off with `VIRTUACAM_MIC_ENABLE_USERMODE_FEED=0`; capture buffers return queued audio when the bridge is enabled and silence on underrun.
 - Current shipping path is the AVStream kernel-driver path. The Media Foundation virtual-camera path is not the default runtime path.
 - Default packaging keeps camera and window producers built into `VirtuaCamProcess.exe`; `DirectPortConsumer.dll` remains the dynamic producer module.
 - Normal tray settings include source mode, preview, audio source, About, and Exit. PIP, aspect-ratio masks, diagnostics, logs, and proof launchers are available only with `VirtuaCam.exe -debug`.
@@ -27,7 +28,8 @@ Use this wiki as long-form project documentation for the separate GitHub wiki re
 ## Repository map
 
 ```text
-driver-project/      Driver source and INF
+driver-project/      Camera driver source and INF
+audio-driver-project/ Virtual microphone driver source and INF
 software-project/    User-mode source
 implementation/      Retained WDK and AVStream audit references
 test-reports/        Generated validation artifacts
@@ -56,7 +58,7 @@ scripts/tools/artifact-manifest.ps1
 ## Current limits
 
 - Driver install currently assumes test-signing mode.
-- Hyper-V browser proof, Windows Camera proof, service proof, and HLK smoke are the main integration gates.
+- DirectShow probe, Windows Camera proof, virtual microphone endpoint check, service proof, and HLK smoke are the main integration gates. Browser proof is optional unless explicitly requested.
 - Driver and HLK testing belongs in Hyper-V VM `driver-test`; HLK controller work uses `vhlk`.
 - Failed-only vHLK uses `scripts\run-vhlk-failed-only.ps1`. It fresh-starts VMs, exports failed names, filters documented blockers, installs the DUT driver, runs the selected failed list, stops at the configured failure gates, and writes status artifacts.
 - Full vHLK sanity uses `scripts\run-vhlk-tests.ps1`. It fresh-starts VMs and installs the DUT driver by default.

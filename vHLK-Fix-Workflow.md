@@ -4,11 +4,16 @@ This page is the current checklist for `vhlk-fixes`. Run stages in order. Fix ba
 
 ## Baseline
 
-- Latest failed-only vHLK run: `test-reports/vhlk-oneclick-20260516-014142`.
-- Failed-only result: `2` total, `2` completed, `1` passed, `1` failed.
-- Passed test: `Camera Driver System Test - MediaCapture - TestEnumerateMediaFrameSourceGroupById`.
-- Failed test: `Camera Driver Profiles Interface APIs (Device Test)`.
-- Complete fallback failed-name list: `test-reports/vhlk-oneclick-20260512-202918/failed-test-names.txt`.
+- Latest vHLK resume run: `test-reports/vhlk-oneclick-20260519-015357`.
+- Current failed-name export: `test-reports/vhlk-failed-export-20260519-022743`.
+- Current failed-task logs: `test-reports/vhlk-failed-task-logs-20260519-022147`.
+- Current live status: `113` total, `100` passed, `4` failed, `9` canceled, `0` in queue, `0` running.
+- Current failed tests:
+  - `Camera Driver System Test - MediaCapture - TestVideoCapture`
+  - `Camera Driver Test - MultiStream (Scenario) - Preview (Sample Grabber), Record H.264 Video and AAC Audio, Capture GIF Photo`
+  - `Camera Driver Test - MultiStream (Scenario) - Preview, Record H.264 Video and AAC Audio, Capture GIF Photo`
+  - `Camera Driver Test - Preview, Capture GIF image from each image Stream type`
+- Current failure summary: `test-reports/vhlk-failed-task-logs-20260519-022147/failure-summary.txt`.
 
 ## Workflow Checklist
 
@@ -24,6 +29,7 @@ This page is the current checklist for `vhlk-fixes`. Run stages in order. Fix ba
 
 - [x] Parse changed/key PowerShell scripts.
 - [x] Run `.\scripts\test-vhlk-runner-flow.ps1`.
+- [x] Run `.\scripts\test-setup-registry-debug-mic.ps1`.
 - [x] Run `.\scripts\test-code-review-20260511.ps1`.
 - [x] Run `.\scripts\test-frame-ex-abi.ps1`.
 - [x] Run `.\scripts\test-camera-profile-contract.ps1`.
@@ -35,14 +41,13 @@ This page is the current checklist for `vhlk-fixes`. Run stages in order. Fix ba
 
 - [x] Run `.\scripts\test-driver-dshow-probe.ps1 -Modes list,yuy2,nv12,rgb32,video2`.
 - [x] Run `.\scripts\hyperv-proof-windows-camera.ps1 -VmName driver-test -CheckpointName clean -CaptureBackend wgc`.
-- [x] Run `.\scripts\hyperv-proof-chrome.ps1 -VmName driver-test -CheckpointName clean -SourceWindowMode Notepad -CaptureBackend printwindow`.
-- [x] Confirm browser proof reports `1920x1080`.
+- [x] Windows Camera proof runs the virtual microphone IOCTL fuzz check inside `driver-test`.
+- [x] Do not run Chrome or browser proof unless explicitly requested.
 
 Current pass artifacts:
 
 - DirectShow: `test-reports/driver-test-dshow-20260516-012402/summary.json`
 - Windows Camera: `test-reports/windows-camera/20260516-013038/windows-camera-proof.json`
-- Browser: `test-reports/playwright/vm-webcam-proof.json`
 
 ### Stage 3 - Failed-Only vHLK Prep
 
@@ -56,22 +61,29 @@ Current pass artifacts:
 - [x] Run `.\scripts\run-vhlk-failed-only.ps1`.
 - [x] Stop at 2 failures for research.
 - [ ] Stop at 10 failures if the 2-failure research gate is disabled or bypassed.
-- [ ] Patch remaining profile-interface failure, then rerun Stage 1 and Stage 2 before more vHLK.
+- [ ] Patch current failed set, then rerun Stage 1 and Stage 2 before retesting the failed set.
+- [ ] Retest the failed vHLK set before resuming the rest of the playlist.
+- [x] Do not restart completed playlist tests after fixing the 2-failure research set.
+- [x] After the failed set passes, resume vHLK with tests after the failed set plus current non-passed tests.
 - [x] Failed-only monitor counts the selected test list as the run total. Whole-project size is kept separately as `ProjectTotal`.
 - [x] Failed-only clean/cancel touches only selected tests, so unrelated project results stay intact.
 
-Current failed-only result:
+Current result:
 
-- `test-reports/vhlk-oneclick-20260516-014142`
-- `Total=2`, `Completed=2`, `Passed=1`, `Failed=1`, `InQueue=0`
-- Failed test: `Camera Driver Profiles Interface APIs (Device Test)`
-- Current fix target: profile-interface API failure.
+- `test-reports/vhlk-oneclick-20260519-015357`
+- `ProjectTotal=113`, `Passed=100`, `Failed=4`, `Canceled=9`, `InQueue=0`, `Running=0`
+- Current fix targets are the four failed tests listed in the Baseline section.
+
+### Stage 5 - Final Verification
+
+- [ ] After the last queued vHLK test passes, run final full vHLK sanity from the start.
+- [ ] After final full vHLK sanity passes, rerun local and `driver-test` gates.
+- [ ] Update documentation after final verification passes.
 
 ## Current Automation Notes
 
-- `hyperv-proof-chrome.ps1` now reads `DRIVER_TEST_VM_USERNAME` and `DRIVER_TEST_VM_PASSWORD` from `.env` for noninteractive runs.
-- Chrome proof waits for settled interactive readiness after driver-install reboot before opening the browser proof.
-- Windows Camera proof and Chrome proof default `-HeldSessionTimeoutSeconds 300`.
+- Windows Camera proof defaults `-HeldSessionTimeoutSeconds 300`.
+- Windows Camera proof writes `audio-ioctl-fuzz.txt` after `install-all.ps1` installs `virtuacam_mic.sys`.
 - `scripts\export-vhlk-failed-tests.ps1` fresh-starts `vhlk`, exports controller failed names into `test-reports\vhlk-failed-export-*`, and writes `export-incomplete.json` on incomplete export.
 - `scripts\install-driver-for-vhlk.ps1` restores `driver-test` from checkpoint `clean`, installs staged `output\` artifacts, and leaves them installed for HLK.
 - `scripts\export-vhlk-failed-tests.ps1` reads credentials inside its protected block and writes `export-incomplete.json` when credential setup fails.
