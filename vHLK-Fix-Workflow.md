@@ -6,6 +6,7 @@ This page is the current checklist for `audio-feature-vhlk`. Run stages in order
 
 - Latest failed-set retest: `test-reports/vhlk-oneclick-20260520-011523`.
 - Latest failed-name export: `test-reports/vhlk-failed-export-20260520-004706`.
+- Latest remaining export: `test-reports/vhlk-remaining-export-20260520-012807`, `112/113` passed and `1` failed/manual.
 - Current failed-set retest status: H264 record retest selected `1`, passed `1`, failed `0`.
 - Manual lab item:
   - `Camera Driver Usage Indicator Manual Test`
