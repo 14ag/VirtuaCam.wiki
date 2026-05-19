@@ -33,7 +33,7 @@ Chrome or browser proof is not part of the default local or driver-test gate. Ru
 
 `run-vhlk-tests.ps1` fresh-starts `vhlk`, restores `driver-test` from checkpoint `clean`, installs staged `output\` into the DUT, queues tests, monitors selected or project totals, and exits when `Completed >= Total`.
 
-After fixing a 2-failure research stop, rerun the local gate and `driver-test` gate, then resume the current failed or remaining playlist. Do not restart completed playlist tests. Queue the full project only for final vHLK sanity.
+After fixing a 2-failure research stop, rerun the local gate and `driver-test` gate, then resume the current failed or remaining playlist. `scripts\export-vhlk-remaining-tests.ps1` writes `remaining-test-names.txt` for tests where live HLK status is not `Passed`; pass that file to `run-vhlk-tests.ps1 -TestNameListPath`. Do not restart completed playlist tests. Queue the full project only for final vHLK sanity.
 
 The vHLK iteration loop is:
 
@@ -63,6 +63,8 @@ Every meaningful change should pass the smallest relevant gate first, then move 
 6. Service gate: `VirtuaCamWatcher` is installed, running, and it launches `VirtuaCam.exe /startup` when a camera client opens the virtual camera.
 7. Menu gate: native tray menu hover keeps arrow cursor; wait cursor or app-starting cursor counts as failure.
 8. HLK gate: DUT is `Ready` in HLK pool, `Virtual Camera Driver` target is selected as a device target, and a small smoke test such as `ApiValidator` passes before longer batches.
+
+`test-camera-profile-contract.ps1` also checks that preview, capture, and still/image pins can hold different selected video formats while streaming. Image-pin photo tests use the per-pin selected `KS_VIDEOINFOHEADER` when the shared simulated source uses another format.
 
 ## Safety rules for driver work
 

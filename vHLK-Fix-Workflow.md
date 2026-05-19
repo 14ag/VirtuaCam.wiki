@@ -4,16 +4,13 @@ This page is the current checklist for `vhlk-fixes`. Run stages in order. Fix ba
 
 ## Baseline
 
-- Latest vHLK resume run: `test-reports/vhlk-oneclick-20260519-015357`.
-- Current failed-name export: `test-reports/vhlk-failed-export-20260519-022743`.
-- Current failed-task logs: `test-reports/vhlk-failed-task-logs-20260519-022147`.
-- Current live status: `113` total, `100` passed, `4` failed, `9` canceled, `0` in queue, `0` running.
-- Current failed tests:
-  - `Camera Driver System Test - MediaCapture - TestVideoCapture`
-  - `Camera Driver Test - MultiStream (Scenario) - Preview (Sample Grabber), Record H.264 Video and AAC Audio, Capture GIF Photo`
-  - `Camera Driver Test - MultiStream (Scenario) - Preview, Record H.264 Video and AAC Audio, Capture GIF Photo`
-  - `Camera Driver Test - Preview, Capture GIF image from each image Stream type`
-- Current failure summary: `test-reports/vhlk-failed-task-logs-20260519-022147/failure-summary.txt`.
+- Latest failed-set retest: `test-reports/vhlk-oneclick-20260519-231334`.
+- Latest failed-name export: `test-reports/vhlk-failed-export-20260519-225041`.
+- Current failed-set retest status: `2` selected, `2` passed, `0` failed.
+- Retested failed set:
+  - `Camera Driver Test - Preview (Sample Grabber), Capture Bitmap image from each image Stream type`
+  - `Camera Driver Test - Preview (Sample Grabber), Capture GIF image from each image Stream type`
+- Resume rule: export live non-passed tests with `scripts\export-vhlk-remaining-tests.ps1`, then pass its `remaining-test-names.txt` to `run-vhlk-tests.ps1 -TestNameListPath`.
 
 ## Workflow Checklist
 
@@ -46,8 +43,8 @@ This page is the current checklist for `vhlk-fixes`. Run stages in order. Fix ba
 
 Current pass artifacts:
 
-- DirectShow: `test-reports/driver-test-dshow-20260516-012402/summary.json`
-- Windows Camera: `test-reports/windows-camera/20260516-013038/windows-camera-proof.json`
+- DirectShow: `test-reports/driver-test-dshow-20260519-230646/summary.json`
+- Windows Camera: `test-reports/windows-camera/20260519-230935/windows-camera-proof.json`
 
 ### Stage 3 - Failed-Only vHLK Prep
 
@@ -61,18 +58,18 @@ Current pass artifacts:
 - [x] Run `.\scripts\run-vhlk-failed-only.ps1`.
 - [x] Stop at 2 failures for research.
 - [ ] Stop at 10 failures if the 2-failure research gate is disabled or bypassed.
-- [ ] Patch current failed set, then rerun Stage 1 and Stage 2 before retesting the failed set.
-- [ ] Retest the failed vHLK set before resuming the rest of the playlist.
+- [x] Patch current failed set, then rerun Stage 1 and Stage 2 before retesting the failed set.
+- [x] Retest the failed vHLK set before resuming the rest of the playlist.
 - [x] Do not restart completed playlist tests after fixing the 2-failure research set.
-- [x] After the failed set passes, resume vHLK with tests after the failed set plus current non-passed tests.
+- [x] After the failed set passes, run `scripts\export-vhlk-remaining-tests.ps1` and resume vHLK with `remaining-test-names.txt`.
 - [x] Failed-only monitor counts the selected test list as the run total. Whole-project size is kept separately as `ProjectTotal`.
 - [x] Failed-only clean/cancel touches only selected tests, so unrelated project results stay intact.
 
 Current result:
 
-- `test-reports/vhlk-oneclick-20260519-015357`
-- `ProjectTotal=113`, `Passed=100`, `Failed=4`, `Canceled=9`, `InQueue=0`, `Running=0`
-- Current fix targets are the four failed tests listed in the Baseline section.
+- `test-reports/vhlk-oneclick-20260519-231334`
+- `ProjectTotal=113`, selected failed set passed `2/2`.
+- Resume uses live non-passed export. Do not run the full project until remaining selected tests pass.
 
 ### Stage 5 - Final Verification
 
@@ -92,6 +89,8 @@ Current result:
 - `scripts\run-vhlk-failed-only.ps1` fresh-starts `vhlk`, restores `driver-test` from checkpoint `clean`, exports failed names, filters `docs\vhlk-blocked-test-names.txt`, installs the staged driver in the DUT, then runs `run-vhlk-tests.ps1` with `-ResearchGateFailureCount 2`, `-StopOnFailureCount 10`, and `-MaxControllerReconnectFailures 5`.
 - `scripts\run-vhlk-tests.ps1` fresh-starts VMs and installs the staged driver by default. Use `-SkipFreshStart` and `-SkipDutInstall` only from wrappers that already performed those steps.
 - `scripts\run-vhlk-tests.ps1 -TestNameListPath <failed-list>` monitors only selected tests for `Total`, `Completed`, pass/fail, queue, and groups so the run exits when the failed-only list finishes.
+- `scripts\export-vhlk-remaining-tests.ps1` reads live HLK project status and writes `remaining-test-names.txt` for tests where `Status` is not `Passed`.
+- Preview sample-grabber image-pin tests use mixed preview/image formats. Driver frame copy uses the requesting pin's selected `KS_VIDEOINFOHEADER` and falls back to per-pin synthesized frames when the shared source format differs.
 - In selected mode, `run-vhlk-tests.ps1` also scopes result cleanup and queued/running cancellation to the selected tests.
 - `scripts\run-vhlk-tests.ps1` stops after 5 consecutive controller reconnect failures and writes `controller-reconnect-limit.json`.
 - `scripts\run-vhlk-tests.ps1` preserves selected-test array semantics when only one failed test is selected.
