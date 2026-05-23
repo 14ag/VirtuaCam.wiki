@@ -3,7 +3,7 @@
 ## Repository structure
 
 - `scripts\build-all.ps1`: root build and staging script
-- `scripts\install-all.ps1`: root install and startup configuration script
+- `wizard-project\`: setup UI and native install/uninstall logic
 - `software-project/src/`: CMake project for user-mode binaries
 - `driver-project/`: Visual Studio solution, driver source, and INF
 - `shared/`: driver/user-mode ABI constants and structures
@@ -37,10 +37,10 @@ Full build:
 
 The build is clean by default and always stages the complete software and driver package.
 
-Canonical install path:
+Canonical install path after build:
 
 ```powershell
-.\scripts\install-all.ps1
+.\output\VirtuaCamSetup.exe --install
 ```
 
 ## What build scripts do
@@ -56,7 +56,7 @@ Root build script:
 7. signs catalog with local test certificate
 8. stages final artifacts into `output/`
 
-There is one staged package root: `output/`. `scripts\install-all.ps1` is the unified installer and verifies the complete staged bundle there before touching driver state or registry state.
+There is one staged package root: `output/`. `VirtuaCamSetup.exe` is the installer and verifies the complete staged bundle in its own directory before touching driver state or registry state. The setup does not depend on repository scripts at runtime.
 
 The staged artifact list lives in `scripts/tools/artifact-manifest.ps1`. Update that file first when packaging changes.
 
@@ -64,12 +64,12 @@ Current default software build stages:
 
 - `VirtuaCam.exe`
 - `VirtuaCamProcess.exe`
+- `VirtuaCamSetup.exe`
 - `DirectPortBroker.dll`
 - `DirectPortClient.dll`
-- `DirectPortConsumer.dll`
 - VC runtime DLLs
 
-Default build does not stage `DirectPortMFCamera.dll` or `DirectPortMFGraphicsCapture.dll`. Camera and window capture producers are built into `VirtuaCamProcess.exe`.
+Default build does not stage `DirectPortMFCamera.dll`, `DirectPortMFGraphicsCapture.dll`, or `DirectPortConsumer.dll`. Camera, window, display, image, and video producers are built into `VirtuaCamProcess.exe`.
 
 Driver/user-mode ABI changes must keep `shared/VirtuaCamDriverAbi.h` aligned with both `driver-project` and `software-project`. Run the FrameEx ABI whitebox check when property IDs, status layout, or upload formats change:
 
@@ -90,7 +90,7 @@ Current log file names in source:
 - `virtuacam-runtime.log`
 - `virtuacam-process.log`
 
-Installer logs are written under `test-reports\install\`.
+Runtime logs are written under the executable-local `logs\` directory when debug logging is enabled. Setup writes install/uninstall logs under executable-local `logs\`, including wizard JSON under `logs\wizard\`.
 
 Expected driver warm-up retries are rate-limited in runtime logs: first wait is logged, then periodic waits. Treat repeated non-warm-up `DriverBridge::SendFrame failed` entries as real errors.
 
@@ -113,7 +113,7 @@ Use the testing workflow for build, VM, capture, service, menu, and HLK gates:
 Fast manual validation still helps during UI work:
 
 1. build from clean tree if changing packaging or driver flow
-2. install with elevated PowerShell
+2. install with elevated `output\VirtuaCamSetup.exe --install`
 3. launch `VirtuaCam.exe`
 4. select source from tray
 5. open camera consumer app

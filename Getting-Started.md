@@ -12,7 +12,7 @@ Build machine:
 
 Runtime install:
 
-1. Elevated PowerShell
+1. Elevated command prompt or PowerShell
 2. Test-signing enabled
 
 Enable test-signing if needed:
@@ -42,7 +42,7 @@ There is one staged package path: `output/`.
 From elevated PowerShell:
 
 ```powershell
-.\scripts\install-all.ps1
+.\output\VirtuaCamSetup.exe --install
 ```
 
 Installer will:
@@ -52,9 +52,19 @@ Installer will:
 3. import test certificate unless skipped
 4. add and bind `avshws.inf`
 5. create `ROOT\AVSHWS` if needed
-6. register `DirectPortClient.dll`
-7. configure `HKLM\SOFTWARE\VirtuaCam` with canonical install paths and SHA-256 values
-8. install/start `VirtuaCamWatcher`
+6. install the virtual microphone driver package
+7. register `DirectPortClient.dll`
+8. configure `HKLM\SOFTWARE\VirtuaCam` with canonical install paths and SHA-256 values
+9. install/start `VirtuaCamWatcher`
+
+Headless setup uses the same native install path as the UI:
+
+```powershell
+.\output\VirtuaCamSetup.exe --install --quiet --json .\output\logs\wizard\install.json
+.\output\VirtuaCamSetup.exe --uninstall --quiet --json .\output\logs\wizard\uninstall.json
+```
+
+Logs are written under `output\logs\` when setup runs from `output\`.
 
 ## Run
 
@@ -64,9 +74,12 @@ Installer will:
 
 Source choices exposed by normal launch:
 
+- off
 - camera passthrough
 - window capture
-- auto-discovery grid
+- display capture
+- image files
+- video files
 - discovered producer streams
 - audio capture devices under `Audio Source`
 
@@ -75,7 +88,7 @@ Launch with `-debug` to expose PIP slots, aspect-ratio masks, diagnostics, logs,
 Two source modes can look similar when no producers are active:
 
 - `Source > Off`: deliberately sends the generated off/default feed and ignores discovered producer streams.
-- `Source > Auto-Discovery Grid`: scans for DirectPort producer streams and tiles them into a grid. If none are found, it falls back to the generated off/default feed.
+- A discovered direct stream only appears when a valid producer is active.
 
 Aspect ratio is available from:
 
@@ -93,7 +106,7 @@ Audio Source > None | <active WASAPI capture device>
 
 Startup falls back to `Stereo Mix` when present. Camera passthrough attempts to select a matching USB camera microphone before saving the selection.
 
-PIP toggles, aspect ratio, and selected audio capture device persist in:
+PIP toggles, aspect ratio, selected audio capture device, and next-session debug mode persist in:
 
 ```text
 HKCU\Software\VirtuaCam\Settings
@@ -105,12 +118,15 @@ Typical root build stages these files into `output/`:
 
 - `VirtuaCam.exe`
 - `VirtuaCamProcess.exe`
+- `VirtuaCamSetup.exe`
 - `DirectPortBroker.dll`
 - `DirectPortClient.dll`
-- `DirectPortConsumer.dll`
 - `avshws.sys`
 - `avshws.inf`
 - `avshws.cat`
+- `virtuacam_mic.sys`
+- `virtuacam-mic.inf`
+- `virtuacam-mic.cat`
 - `VirtualCameraDriver-TestSign.cer`
 - `msvcp140.dll`
 - `vcruntime140.dll`

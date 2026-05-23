@@ -1,6 +1,6 @@
 # Troubleshooting
 
-## `scripts\install-all.ps1` says `TESTSIGNING is OFF`
+## Setup says `TESTSIGNING is OFF`
 
 Cause:
 
@@ -12,7 +12,7 @@ Fix:
 bcdedit /set testsigning on
 ```
 
-Reboot, then run installer again from elevated PowerShell.
+Reboot, then run `output\VirtuaCamSetup.exe --install` again from an elevated shell.
 
 ## Driver installs but app cannot connect
 
@@ -23,7 +23,7 @@ Symptoms:
 
 Checks:
 
-1. confirm `.\scripts\install-all.ps1` finished successfully
+1. confirm `.\output\VirtuaCamSetup.exe --install` finished successfully
 2. confirm `output\avshws.inf`, `output\avshws.sys`, and `output\avshws.cat` exist
 3. confirm `ROOT\AVSHWS` device was created and status is OK
 4. confirm test certificate import was not skipped unless already trusted
@@ -109,6 +109,7 @@ Settings stored there include:
 - PIP top-left, top-right, and bottom-left toggles
 - selected aspect ratio
 - selected audio capture device name
+- next-session debug mode from the setup options checkbox
 
 If settings reset:
 
@@ -144,7 +145,7 @@ Installer should write:
 - service `VirtuaCamWatcher`
 - service binary path ending in `VirtuaCamProcess.exe --service`
 
-If startup behavior is missing, rerun installer as Administrator.
+If startup behavior is missing, rerun `output\VirtuaCamSetup.exe --install` as Administrator.
 
 Checks:
 
@@ -156,12 +157,13 @@ Get-ItemProperty HKLM:\SOFTWARE\VirtuaCam
 
 The current installer removes HKCU startup values for `VirtuaCam` and `VirtuaCamProcess`. Do not use those Run keys as the expected startup mechanism.
 
-Current service mode expects trusted registry values under `HKLM\SOFTWARE\VirtuaCam`, including canonical install paths and `VirtuaCamExeSha256`. If the service logs a trust-check failure, reinstall from the staged `output\` package so `scripts\install-all.ps1` rewrites those values.
+Current service mode expects trusted registry values under `HKLM\SOFTWARE\VirtuaCam`, including canonical install paths and `VirtuaCamExeSha256`. If the service logs a trust-check failure, reinstall from the staged `output\` package so setup rewrites those values.
 
 ## Disabled producer DLLs appear in `output/`
 
 Current default package should not include:
 
+- `DirectPortConsumer.dll`
 - `DirectPortMFCamera.dll`
 - `DirectPortMFGraphicsCapture.dll`
 

@@ -82,7 +82,7 @@ Current result:
 ## Current Automation Notes
 
 - Windows Camera proof defaults `-HeldSessionTimeoutSeconds 300`.
-- Windows Camera proof writes `audio-ioctl-fuzz.txt` after `install-all.ps1` installs `virtuacam_mic.sys`.
+- Windows Camera proof writes `audio-ioctl-fuzz.txt` after setup installs `virtuacam_mic.sys`.
 - `scripts\export-vhlk-failed-tests.ps1` fresh-starts `vhlk`, exports controller failed names into `test-reports\vhlk-failed-export-*`, and writes `export-incomplete.json` on incomplete export.
 - `scripts\install-driver-for-vhlk.ps1` restores `driver-test` from checkpoint `clean`, installs staged `output\` artifacts, and leaves them installed for HLK.
 - `scripts\export-vhlk-failed-tests.ps1` reads credentials inside its protected block and writes `export-incomplete.json` when credential setup fails.

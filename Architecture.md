@@ -3,7 +3,7 @@
 ## High-level flow
 
 ```text
-Producer
+Selected producer
   -> shared texture + fence
   -> DirectPortBroker.dll
   -> VirtuaCam.exe
@@ -29,7 +29,7 @@ Responsibilities:
 Notable behavior from current source:
 
 - supports `/startup` or `-startup` silent tray launch
-- stores PIP toggles, aspect ratio, and selected audio capture device in `HKCU\Software\VirtuaCam\Settings`
+- stores PIP toggles, aspect ratio, selected audio capture device, and next-session debug mode in `HKCU\Software\VirtuaCam\Settings`
 - keeps normal tray launch focused on Show Preview, Video Source, Audio Source, Aspect Ratio, About, and Exit
 - exposes PIP, aspect-ratio masks, diagnostics, logs, and proof launchers only when launched with `-debug`
 - enumerates active WASAPI capture devices for the `Audio Source` tray menu
@@ -51,7 +51,6 @@ Built-in producer modes:
 - `--type camera --device-path "<symbolic-link>"`: Media Foundation video capture device reader path
 - `--type media --media-kind image --file "<path>"`: Media Foundation file source path for still image input
 - `--type media --media-kind video --file "<path>"`: Media Foundation file source path for video input
-- `--type consumer`: loads `DirectPortConsumer.dll`
 
 Watcher mode opens named event `VirtuaCamClientRequest` and can relaunch `VirtuaCam.exe /startup`.
 Service mode is selected with `--service` and runs the same watcher responsibility under `VirtuaCamWatcher`.
@@ -129,12 +128,13 @@ Current driver package facts from `avshws.inf`:
 
 `VirtuaCam.exe` chooses between two broad modes:
 
-- grid mode from discovery results
+- `Off`, which sends the generated placeholder/default feed
 - prioritized manual source list with main source plus PIP slots
+- discovered direct streams when valid producer manifests are present
 
 `DirectPortBroker.dll` composites streams, then `VirtuaCam.exe` copies broker output into driver.
 
-Video Source is grouped as windows/games, displays, video capture devices, image files, and video files. Window capture uses Windows Graphics Capture first, then `PrintWindow`, then `BitBlt`. Display capture uses monitor capture. Video capture device uses Media Foundation source-reader input. Image and video file sources use the media producer path.
+Video Source is grouped as `Off`, windows/games, displays, video capture devices, image files, video files, and discovered direct streams. Window capture uses Windows Graphics Capture first, then `PrintWindow`, then `BitBlt`. Display capture uses monitor capture. Video capture device uses Media Foundation source-reader input. Image and video file sources use the media producer path.
 
 The driver defaults to `1920x1080`. The selected tray aspect ratio (`16:9`, `9:16`, `4:3`, or `3:4`) is sent to the driver as the preferred capture format for the next stream open. Current preferred output sizes are `1920x1080`, `1080x1920`, `1440x1080`, and `1080x1440`. The driver keeps `640x480` and `480x640` compatibility ranges. Camera passthrough can restrict the allowed aspect mask to formats supported by the physical camera.
 
@@ -142,13 +142,13 @@ Sources are scaled as large as possible while preserving original proportions. U
 
 ## Startup model
 
-Installer writes:
+`VirtuaCamSetup.exe` installs from its own package directory and writes:
 
 - `HKLM\SOFTWARE\VirtuaCam`
 - service `VirtuaCamWatcher` with binary path `VirtuaCamProcess.exe --service`
 - canonical install paths and SHA-256 values for trusted service launch
 
-Installer also removes HKCU `Run` entries for `VirtuaCam` and `VirtuaCamProcess`.
+Setup also removes HKCU `Run` entries for `VirtuaCam` and `VirtuaCamProcess`. Its logs are executable-local under `logs\`, including wizard JSON under `logs\wizard\`.
 
 That gives the installed runtime one service-side watcher plus the tray app when launched:
 

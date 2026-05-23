@@ -94,7 +94,7 @@ External standards to validate against:
 | Driver discovery | `DriverBridge` selects the intended AVStream camera, scores device paths correctly, and retries recoverable send failures. | `software-project/src/VirtuaCam/DriverBridge.cpp`; VM camera proof gates |
 | Property API | `DriverBridge` uses `IOCTL_KS_PROPERTY`, `IKsControl`, and `IKsPropertySet` consistently, with correct support checks and HRESULT handling. | `scripts/test-code-review-20260511.ps1` |
 | Geometry sync | Active width, height, format, stride, aspect masks, and upload masks stay consistent across status query, staging textures, FrameEx, and legacy fallback. | `shared/VirtuaCamDriverAbi.h`; `driver-project/README.md`; `software-project/README.md` |
-| D3D handoff | Broker, consumer, and multiplexer signal fences and flush before publishing frame values. | `Broker.cpp`, `Consumer.cpp`, `Multiplexer.cpp`; `scripts/test-code-review-20260511.ps1` |
+| D3D handoff | Broker, producer hosts, and multiplexer signal fences and flush before publishing frame values. | `Broker.cpp`, `Process.cpp`, `Multiplexer.cpp`; `scripts/test-code-review-20260511.ps1` |
 | Manifest trust | Shared manifests validate magic, version, owner PID, nonce, bounded names, adapter LUID, and expected producer list before use. | `Tools.cpp`, `Discovery.cpp`, `Broker.cpp`; SEI CERT C++ string and object lifetime rules |
 | Handle safety | User-mode does not trust raw shared handle values from producer manifests as owned handles. | `Multiplexer.cpp`; Microsoft privileged-behavior guidance |
 | DLL loading | Dynamic loads use expected names and search behavior; missing exports fail closed with useful logs. | `App.cpp`, `CMakeLists.txt`; C++ Core Guidelines resource/error sections |
@@ -106,11 +106,11 @@ External standards to validate against:
 
 | Requirement | Check |
 | --- | --- |
-| Source modes | `Off`, `Auto-Discovery Grid`, camera passthrough, window capture, and external DirectPort producer paths produce expected frames or default feed. |
+| Source modes | `Off`, camera passthrough, window capture, display capture, image files, video files, and discovered DirectPort producer paths produce expected frames or default feed. |
 | Camera clients | Browser `webcam.html`, Windows Camera, and DirectShow probe see usable camera formats and non-black output. |
 | Aspect/formats | 1280x720, 640x480, 720x1280, and 480x640 stay advertised and selected according to preferred/allowed aspect policy. |
 | FrameEx fallback | BGRA32/NV12 FrameEx path works when driver advertises support and legacy BGR24 path still works when unsupported or failed. |
-| Build/install | `build-all.ps1` stages exactly the artifacts expected by `install-all.ps1` and `artifact-manifest.ps1`. |
+| Build/install | `build-all.ps1` stages exactly the artifacts expected by `VirtuaCamSetup.exe` and `artifact-manifest.ps1`. |
 | Logs/artifacts | Runtime logs are useful under `-debug`; no high-volume logs or PPM dumps occur in normal startup. |
 | VM discipline | Driver install, fuzz, crash repro, verifier, and camera proof run in `driver-test`, not on the host. |
 
@@ -150,7 +150,7 @@ Run the smallest gate that proves the reviewed surface. Driver tests must run in
 | Documentation only | Path/link check for referenced files and scripts; no VM test required. |
 | Baseline static review | `.\scripts\test-code-review-20260511.ps1`; `.\scripts\test-frame-ex-abi.ps1`; `.\scripts\test-performance-audit.ps1 -SkipBuild -SkipRuntime` |
 | User-mode runtime | `.\scripts\build-all.ps1`; targeted host proof if no driver behavior changed. |
-| Full package/build/install | `.\scripts\build-all.ps1`; verify `output\` against `scripts\tools\artifact-manifest.ps1`; elevated `.\scripts\install-all.ps1` only when install validation is in scope. |
+| Full package/build/install | `.\scripts\build-all.ps1`; verify `output\` against `scripts\tools\artifact-manifest.ps1`; elevated `.\output\VirtuaCamSetup.exe --install` only when install validation is in scope. |
 | Driver/KS property security | `.\scripts\test-ks-invalid-buffer-fuzz.ps1 -VmName driver-test` |
 | Driver/runtime integration | `.\scripts\hyperv-clean-validate.ps1 -VmName driver-test`; `.\scripts\hyperv-proof-chrome.ps1 -VmName driver-test`; collect `test-reports\`. |
 | Windows Camera behavior | `.\scripts\hyperv-proof-windows-camera.ps1 -VmName driver-test` or `.\scripts\host-windows-camera-proof.ps1` when host validation is appropriate. |

@@ -82,6 +82,7 @@ The harness writes timestamped outputs. Keep the JSON summary, host log, guest l
 
 | Test | Primary output |
 | --- | --- |
+| Setup install/uninstall | `output\logs\driver-install.log`, `output\logs\wizard\*.json` |
 | Clean checkpoint refresh | `test-reports\hyperv-clean\<timestamp>\hyperv-clean-checkpoint.log` |
 | Clean validation | `test-reports\hyperv-clean-validate\<timestamp>\guest-clean-validation.json` |
 | Single browser proof | `test-reports\playwright\<timestamp>\vm-webcam-proof.json` |
@@ -247,7 +248,7 @@ Expected result:
 
 Browser proof is optional and is not part of the default `run tests` gate.
 
-`hyperv-proof-chrome.ps1` restores `clean`, copies `output\`, `scripts\install-all.ps1`, `scripts\tools\artifact-manifest.ps1`, and `software-project\webcam.html` into the guest, installs the package, starts a held webcam session, then uses Playwright to attach to the browser and inspect `webcam.html`.
+`hyperv-proof-chrome.ps1` restores `clean`, copies `output\` and `software-project\webcam.html` into the guest, installs the staged package through `VirtuaCamSetup.exe`, starts a held webcam session, then uses Playwright to attach to the browser and inspect `webcam.html`.
 
 PrintWindow / Notepad proof:
 
@@ -380,7 +381,7 @@ Use host-side helpers for faster local checks when the change does not require f
 
 ## 8. Verify service-trigger startup
 
-The installer configures `VirtuaCamWatcher` from `scripts\install-all.ps1`. The service binary path must be `VirtuaCamProcess.exe --service`. The service should be the component that launches `VirtuaCam.exe /startup` after a camera client opens the virtual camera.
+`VirtuaCamSetup.exe` configures `VirtuaCamWatcher`. The service binary path must be `VirtuaCamProcess.exe --service`. The service should be the component that launches `VirtuaCam.exe /startup` after a camera client opens the virtual camera.
 
 Inside `driver-test`, after installing from staged package:
 
@@ -533,11 +534,9 @@ Invoke-Command -Session $session -ScriptBlock {
 }
 
 Copy-Item -ToSession $session -Path .\output -Destination C:\Temp\VirtuaCamHLK -Recurse
-Copy-Item -ToSession $session -Path .\scripts\install-all.ps1 -Destination C:\Temp\VirtuaCamHLK
-Copy-Item -ToSession $session -Path .\scripts\tools\artifact-manifest.ps1 -Destination C:\Temp\VirtuaCamHLK\tools
 
 Invoke-Command -Session $session -ScriptBlock {
-    powershell.exe -ExecutionPolicy Bypass -File C:\Temp\VirtuaCamHLK\install-all.ps1
+    & C:\Temp\VirtuaCamHLK\output\VirtuaCamSetup.exe --install --quiet --json C:\Temp\VirtuaCamHLK\output\logs\wizard\hlk-install.json
     pnputil /enum-devices /instanceid ROOT\AVSHWS\0000
     sc.exe query VirtuaCamWatcher
     sc.exe query HLKSvc
