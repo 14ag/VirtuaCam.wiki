@@ -30,7 +30,7 @@ Notable behavior from current source:
 
 - supports `/startup` or `-startup` silent tray launch
 - stores PIP toggles, aspect ratio, and selected audio capture device in `HKCU\Software\VirtuaCam\Settings`
-- keeps normal tray launch focused on Preview, Source, Audio Source, About, and Exit
+- keeps normal tray launch focused on Show Preview, Video Source, Audio Source, Aspect Ratio, About, and Exit
 - exposes PIP, aspect-ratio masks, diagnostics, logs, and proof launchers only when launched with `-debug`
 - enumerates active WASAPI capture devices for the `Audio Source` tray menu
 - attempts to select a matching USB camera microphone for camera passthrough
@@ -46,8 +46,11 @@ Runs in two modes:
 
 Built-in producer modes:
 
-- `--type capture --hwnd <window-handle>`: Windows Graphics Capture path
-- `--type camera --device-path "<symbolic-link>"`: Media Foundation camera reader path
+- `--type capture --hwnd <window-handle>`: window capture path; uses Windows Graphics Capture first, then `PrintWindow`, then `BitBlt`
+- `--type capture --monitor <index>`: display capture path; uses Windows Graphics Capture monitor capture
+- `--type camera --device-path "<symbolic-link>"`: Media Foundation video capture device reader path
+- `--type media --media-kind image --file "<path>"`: Media Foundation file source path for still image input
+- `--type media --media-kind video --file "<path>"`: Media Foundation file source path for video input
 - `--type consumer`: loads `DirectPortConsumer.dll`
 
 Watcher mode opens named event `VirtuaCamClientRequest` and can relaunch `VirtuaCam.exe /startup`.
@@ -131,9 +134,11 @@ Current driver package facts from `avshws.inf`:
 
 `DirectPortBroker.dll` composites streams, then `VirtuaCam.exe` copies broker output into driver.
 
-The driver defaults to `1280x720` and advertises `640x480`, `720x1280`, and `480x640`. The selected tray aspect ratio (`16:9`, `9:16`, `4:3`, or `3:4`) is sent to the driver as the preferred capture format for the next stream open. Camera passthrough can restrict the allowed aspect mask to formats supported by the physical camera. Unused space is black padding.
+Video Source is grouped as windows/games, displays, video capture devices, image files, and video files. Window capture uses Windows Graphics Capture first, then `PrintWindow`, then `BitBlt`. Display capture uses monitor capture. Video capture device uses Media Foundation source-reader input. Image and video file sources use the media producer path.
 
-Producer shared canvases remain fixed at 1920x1080. Negotiated producer canvas sizing is future performance work.
+The driver defaults to `1920x1080`. The selected tray aspect ratio (`16:9`, `9:16`, `4:3`, or `3:4`) is sent to the driver as the preferred capture format for the next stream open. Current preferred output sizes are `1920x1080`, `1080x1920`, `1440x1080`, and `1080x1440`. The driver keeps `640x480` and `480x640` compatibility ranges. Camera passthrough can restrict the allowed aspect mask to formats supported by the physical camera.
+
+Sources are scaled as large as possible while preserving original proportions. Unused canvas space is `#212121` padding.
 
 ## Startup model
 

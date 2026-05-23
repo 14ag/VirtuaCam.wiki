@@ -21,7 +21,9 @@ Use this wiki as long-form project documentation for the separate GitHub wiki re
 - `virtuacam_mic.sys` exposes `VirtuaCam Microphone`, a capture-only 48 kHz 16-bit stereo PortCls endpoint. The user-mode feed bridge is compiled off with `VIRTUACAM_MIC_ENABLE_USERMODE_FEED=0`; capture buffers return queued audio when the bridge is enabled and silence on underrun.
 - Current shipping path is the AVStream kernel-driver path. The Media Foundation virtual-camera path is not the default runtime path.
 - Default packaging keeps camera and window producers built into `VirtuaCamProcess.exe`; `DirectPortConsumer.dll` remains the dynamic producer module.
-- Normal tray settings include source mode, preview, audio source, About, and Exit. PIP, aspect-ratio masks, diagnostics, logs, and proof launchers are available only with `VirtuaCam.exe -debug`.
+- Normal tray settings include Show Preview, Video Source, Audio Source, Aspect Ratio, About, and Exit. PIP, aspect-ratio masks, diagnostics, logs, and proof launchers are available only with `VirtuaCam.exe -debug`.
+- Video Source is grouped as windows/games, displays, video capture devices, image files, and video files.
+- Aspect Ratio supports `16:9` at `1920x1080`, `9:16` at `1080x1920`, `4:3` at `1440x1080`, and `3:4` at `1080x1440`.
 - PIP toggles, aspect ratio, and selected audio capture device persist in `HKCU\Software\VirtuaCam\Settings`.
 - `DriverBridge` prefers the shared FrameEx ABI for BGRA32/NV12 uploads when the driver reports support, with legacy BGR24 fallback.
 
@@ -64,5 +66,5 @@ scripts/tools/artifact-manifest.ps1
 - Full vHLK sanity uses `scripts\run-vhlk-tests.ps1`. It fresh-starts VMs and installs the DUT driver by default.
 - Current failed-only vHLK state: `test-reports/vhlk-oneclick-20260516-014142` has `2` selected tests, `1` pass, and `1` profile-interface failure.
 - `VirtuaCam.exe --windows` is the headless AI window-enumeration mode. It returns capturable windows as JSON.
-- Current performance debt: `DriverBridge` still uses D3D11 staging readback before upload, and producer canvases remain fixed at 1920x1080.
+- Current performance debt: `DriverBridge` still uses D3D11 staging readback before upload.
 - Root repo docs are the current project docs. Use retained `implementation/` references for driver research, then verify against source, scripts, and latest test artifacts before documenting behavior.

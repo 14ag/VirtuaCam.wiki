@@ -44,11 +44,32 @@ Checks:
 Relevant source behavior:
 
 - window capture uses Windows Graphics Capture
+- display capture uses monitor capture
 - camera passthrough uses Media Foundation source reader
+- image and video file sources use the built-in media producer
 - driver input prefers FrameEx BGRA32/NV12 when supported and falls back to packed BGR24
 - the driver can show a default blue fallback until a live user-mode frame arrives
 - a proof only passes when screenshot content shows the selected source, not merely a live camera track
-- aspect-ratio settings reorder the next driver stream-open preference across `1280x720`, `640x480`, `720x1280`, and `480x640`; black padding is expected when source shape does not match selected output
+- aspect-ratio settings reorder the next driver stream-open preference across `1920x1080`, `1080x1920`, `1440x1080`, and `1080x1440`; `640x480` and `480x640` remain compatibility ranges
+- source frames preserve original proportions and use `#212121` padding when source shape does not match selected output
+
+## Windows Camera photo or video has wrong color or size
+
+Checks:
+
+1. run `.\scripts\host-windows-camera-display-capture-proof.ps1 -AspectRatio '4:3'`
+2. inspect the latest `test-reports\host-windows-camera-display-capture\<timestamp>\summary.json`
+3. confirm `ActualSize` matches the selected aspect ratio output
+4. confirm the report does not flag yellow output
+
+Current expected outputs:
+
+| Aspect ratio | Expected size |
+| --- | --- |
+| `16:9` | `1920x1080` |
+| `9:16` | `1080x1920` |
+| `4:3` | `1440x1080` |
+| `3:4` | `1080x1440` |
 
 ## Window capture does not start
 

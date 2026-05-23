@@ -20,7 +20,7 @@ When the user says `run tests`, use `skills/run-tests/SKILL.md` and `scripts/RUN
 
 The run order is:
 
-1. Local gate: parse changed PowerShell, run `test-vhlk-runner-flow.ps1`, `test-setup-registry-debug-mic.ps1`, `test-code-review-20260511.ps1`, `test-frame-ex-abi.ps1`, `test-camera-profile-contract.ps1`, `test-driver-pnp-contract.ps1`, `test-ai-window-cli.ps1`, then `build-all.ps1 -Clean`.
+1. Local gate: parse changed PowerShell, run `test-vhlk-runner-flow.ps1`, `test-setup-registry-debug-mic.ps1`, `test-code-review-20260511.ps1`, `test-frame-ex-abi.ps1`, `test-camera-profile-contract.ps1`, `test-driver-pnp-contract.ps1`, `test-ai-window-cli.ps1`, `test-capture-source-menu-contract.ps1`, then `build-all.ps1 -Clean`.
 2. Driver-test gate: run `test-driver-dshow-probe.ps1 -Modes list,yuy2,nv12,rgb32,video2` and `hyperv-proof-windows-camera.ps1`. Windows Camera proof also checks the virtual microphone endpoint inside `driver-test`; with the user-mode feed bridge disabled, `audio-ioctl-fuzz.txt` records endpoint OK status.
 3. vHLK prep: export controller failed names with `export-vhlk-failed-tests.ps1`.
 4. Failed-only vHLK: run `run-vhlk-failed-only.ps1` with `-ResearchGateFailureCount 2`, `-StopOnFailureCount 10`, and `-MaxControllerReconnectFailures 5`.
@@ -94,6 +94,8 @@ The harness writes timestamped outputs. Keep the JSON summary, host log, guest l
 | HLK smoke run | `test-reports\hyperv-hlk-run\<timestamp>\*.json` |
 | Host preview menu proof | `test-reports\host-preview-menu\<timestamp>\host-preview-menu-proof.json` |
 | Host Windows Camera proof | `test-reports\host-windows-camera\<timestamp>\host-camera-proof.json` |
+| Host Windows Camera display-capture proof | `test-reports\host-windows-camera-display-capture\<timestamp>\summary.json` |
+| Host Windows Camera aspect hot-change proof | `test-reports\host-windows-camera-aspect-hot-change\<timestamp>\summary.json` |
 | Host MediaCapture proof | `test-reports\host-media-capture-auto\<timestamp>\host-media-capture-auto-proof.json` |
 | Host camera passthrough audio proof | `test-reports\host-camera-passthrough\<timestamp>\host-camera-passthrough.json` |
 | KS invalid-buffer fuzz | `test-reports\ks-invalid-buffer-fuzz\<timestamp>\ks-invalid-buffer-fuzz.log` |
@@ -109,6 +111,7 @@ Run checks that match the changed surface before VM proof:
 .\scripts\test-frame-ex-abi.ps1
 .\scripts\test-camera-profile-contract.ps1
 .\scripts\test-driver-pnp-contract.ps1
+.\scripts\test-capture-source-menu-contract.ps1
 .\scripts\test-performance-audit.ps1 -SkipBuild -SkipRuntime
 ```
 
@@ -360,6 +363,8 @@ Use host-side helpers for faster local checks when the change does not require f
 ```powershell
 .\scripts\host-preview-menu-proof.ps1
 .\scripts\host-windows-camera-proof.ps1
+.\scripts\host-windows-camera-display-capture-proof.ps1 -AspectRatio '4:3'
+.\scripts\host-windows-camera-aspect-hot-change-proof.ps1 -InitialAspectRatio '9:16' -TargetAspectRatio '4:3'
 .\scripts\host-media-capture-auto-proof.ps1
 .\scripts\host-media-capture-auto-proof.ps1 -IncludeAutoSurfaceProbe
 .\scripts\test-host-camera-passthrough-audio-config.ps1
@@ -368,6 +373,10 @@ Use host-side helpers for faster local checks when the change does not require f
 `host-media-capture-auto-proof.ps1` uses the CPU-backed frame-reader path by default. Add `-IncludeAutoSurfaceProbe` when you also need to probe the WinRT `Auto` memory preference path.
 
 `test-host-camera-passthrough-audio-config.ps1` checks that camera passthrough selects a matching camera microphone, starts WASAPI capture, persists `AudioCaptureDeviceName`, and still produces a nonblack virtual camera frame.
+
+`host-windows-camera-display-capture-proof.ps1` opens Windows Camera against display capture and compares the Camera Roll capture with a full-screen screenshot. It checks the captured dimensions, color output, and letterbox padding. For `4:3`, the expected capture size is `1440x1080`; for `3:4`, the expected capture size is `1080x1440`.
+
+`host-windows-camera-aspect-hot-change-proof.ps1` changes aspect ratio while Windows Camera is open, restarts Camera, then verifies the reopened capture uses the selected canvas dimensions.
 
 ## 8. Verify service-trigger startup
 
